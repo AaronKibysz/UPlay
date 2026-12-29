@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>UPlay.Infrastructure</AssemblyName>
+    <RootNamespace>UPlay.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UPlay.Application\UPlay.Application.csproj" />
+  </ItemGroup>
+
+</Project>

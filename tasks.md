@@ -1,0 +1,36 @@
+# tasks.md — GAME HUB (seguimiento macro)
+
+Seguimiento de hitos. El checklist técnico de cada especificación vive en su propio `tasks.md`, en `docs/specs/NNN-slug/`.
+
+## Hitos
+
+| ID | Hito | Estado |
+|---|---|---|
+| H0 | Base documental SDD y política de permisos | Creada y en uso; pendiente revisión final del usuario |
+| H1 | Investigación técnica inicial (stack, SQLite/EF Core, MSIX, integraciones, descargas) | Informes preliminares creados. Pendiente: investigación de seguimiento de procesos y partidas guardadas |
+| H2 | Especificaciones del MVP (001 a 015) | En curso: SPEC-001 aprobada y en implementación; SPEC-002 a SPEC-015 pendientes |
+| H3 | Implementación por módulos | En curso: SPEC-001 T-001 a T-021 implementadas (núcleo sin interfaz y host WinUI 3, 2026-12-29); T-022/verificación manual pendiente |
+| H4 | Verificación del MVP y distribución MSIX | Pendiente |
+
+## Tareas de la fase actual
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F-01 | Crear base documental (README, MEMORY, tasks, AGENTS, constitution, workflow, architecture, roadmap, product) | Hecha |
+| F-02 | Crear índices de decisiones, specs y contexto de agentes | Hecha |
+| F-03 | Crear skill `spec-generator` y sus plantillas | Hecha |
+| F-04 | Configuración de OpenCode y de los 8 subagentes | Hecha (sesión 4). Pendiente validar la carga en OpenCode |
+| F-05 | Investigación inicial: stack, SQLite/EF Core, MSIX | Informe creado (`2026-12-26-stack-dotnet-msix-sqlite.md`) |
+| F-06 | Investigación inicial: integraciones y descargas | Informe creado (`2026-12-26-integraciones-descargas.md`). Epic y GOG pendientes de verificación |
+| F-07 | Investigación de seguimiento de procesos y partidas guardadas | Pendiente |
+| F-08 | Revisión por el usuario de toda la base documental | Pendiente |
+
+| F-09 | Redactar `SPEC-001-fundacion-arquitectonica` | Hecha (spec aprobada el 2026-12-26, con revisión de RF-06 y CA-01 a CA-20) |
+| F-10 | Revisión independiente de SPEC-001 (`spec-reviewer`) | Hecha (segunda revisión y correcciones; ver `MEMORY.md`) |
+| F-11 | Aprobación de SPEC-001 por el usuario | Hecha (2026-12-26) |
+| F-12 | Plan técnico de SPEC-001 | Hecho y aprobado (2026-12-26); `plan.md` y `tasks.md` |
+| F-13 | Implementación de SPEC-001 | En curso: T-001 a T-021 implementadas (2026-12-29); build 0 errores/0 advertencias y 221 pruebas en verde (51 Application, 118 Infrastructure, 52 App). Host ejecutado y verificado parcialmente (H-01 a H-04, arranque/cierre, segunda instancia). Pendiente: T-022/C-06 (verificación manual y mediciones) y PQ-07, PQ-08, PQ-09 |
+
+## Próximo hito
+
+Continuar SPEC-001 con T-022/C-06: verificación manual de la interfaz (CA-09, CA-11 host, CA-12 idioma, CA-08 aviso), CA-10/CA-14 con red desactivada, CA-13 y RNF-02 en el equipo de referencia, y CA-17 solo si el usuario autoriza PQ-09. T-020 y T-021 están implementadas; sus comprobaciones manuales de interfaz siguen pendientes. Detalle en `docs/specs/001-fundacion-arquitectonica/tasks.md`, `context.md` y `plan.md`.

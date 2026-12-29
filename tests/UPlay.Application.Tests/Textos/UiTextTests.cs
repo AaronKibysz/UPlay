@@ -1,0 +1,156 @@
+using System.Reflection;
+using UPlay.Application.Textos;
+using Xunit;
+
+namespace UPlay.Application.Tests.Textos;
+
+public sealed class UiTextTests
+{
+    [Fact]
+    public void All_IsNotEmpty()
+    {
+        Assert.NotEmpty(UiText.All);
+    }
+
+    [Fact]
+    public void All_HasNoEmptyKeys()
+    {
+        Assert.All(UiText.All, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Key)));
+    }
+
+    [Fact]
+    public void All_HasNoEmptyValues()
+    {
+        Assert.All(UiText.All, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Value)));
+    }
+
+    [Fact]
+    public void All_HasNoDuplicateKeys()
+    {
+        var duplicates = UiText.All
+            .GroupBy(entry => entry.Key, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToList();
+
+        Assert.Empty(duplicates);
+    }
+
+    [Fact]
+    public void All_HasNoDuplicateValues()
+    {
+        var duplicates = UiText.All
+            .GroupBy(entry => entry.Value, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToList();
+
+        Assert.Empty(duplicates);
+    }
+
+    [Fact]
+    public void All_ContainsExpectedKeys()
+    {
+        string[] expectedKeys =
+        [
+            "Navigation.Home",
+            "Navigation.Library",
+            "Navigation.Suggestions",
+            "Navigation.Downloads",
+            "Navigation.Statistics",
+            "Navigation.Platforms",
+            "Navigation.Settings",
+            "Startup.DataFolderNotWritable",
+            "Startup.SecondInstance",
+            "Startup.FirstRunMissingTitle",
+            "Startup.FirstRunMissingMessage",
+            "Startup.LastKnownPathFormat",
+            "Startup.LocatePreviousFolder",
+            "Startup.StartFresh",
+            "Startup.Retry",
+            "Startup.LogWriteFailureBanner",
+            "Startup.ConfigRestoredNotice",
+            "Common.Close",
+            "Settings.ChooseDestinationTitle",
+            "Errors.Title",
+            "Errors.Message",
+            "Errors.OptionContinue",
+            "Errors.LogWriteFailedFormat",
+            "LogMessages.AppStop",
+            "Diagnostics.Title",
+            "Diagnostics.Description",
+            "Diagnostics.Action",
+            "Diagnostics.Success",
+            "Diagnostics.Error",
+            "Diagnostics.DataFolderRejected",
+            "DiagnosticsPackage.Readme",
+            "DiagnosticsPackage.SummaryFormat",
+            "DiagnosticsPackage.Yes",
+            "DiagnosticsPackage.No",
+            "LogMessages.ConfigCorruptFormat",
+            "LogMessages.ConfigBackupFormat",
+            "LogMessages.AppStartFormat",
+            "LogMessages.SecondInstance",
+            "LogMessages.DiagnosticsExportFormat"
+        ];
+
+        var actualKeys = UiText.All.Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
+
+        Assert.All(expectedKeys, key => Assert.Contains(key, actualKeys));
+    }
+
+    [Fact]
+    public void All_ContainsEveryPublicTextConstant()
+    {
+        var publicConstants = typeof(UiText)
+            .GetNestedTypes(BindingFlags.Public)
+            .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static))
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .ToList();
+
+        var cataloguedValues = UiText.All.Select(entry => entry.Value).ToHashSet(StringComparer.Ordinal);
+
+        Assert.NotEmpty(publicConstants);
+        Assert.All(publicConstants, value => Assert.Contains(value, cataloguedValues));
+    }
+
+    [Fact]
+    public void All_EachKeyMatchesItsConstantValue()
+    {
+        foreach (var entry in UiText.All)
+        {
+            var parts = entry.Key.Split('.');
+            Assert.Equal(2, parts.Length);
+
+            var groupType = typeof(UiText).GetNestedType(parts[0], BindingFlags.Public);
+            Assert.NotNull(groupType);
+
+            var field = groupType!.GetField(parts[1], BindingFlags.Public | BindingFlags.Static);
+            Assert.NotNull(field);
+            Assert.True(field!.IsLiteral);
+            Assert.Equal((string)field.GetRawConstantValue()!, entry.Value);
+        }
+    }
+
+    [Fact]
+    public void Navigation_NamesTheSevenSections()
+    {
+        Assert.Equal("Inicio", UiText.Navigation.Home);
+        Assert.Equal("Biblioteca", UiText.Navigation.Library);
+        Assert.Equal("Sugerencias para jugar", UiText.Navigation.Suggestions);
+        Assert.Equal("Descargas", UiText.Navigation.Downloads);
+        Assert.Equal("Estadísticas", UiText.Navigation.Statistics);
+        Assert.Equal("Plataformas", UiText.Navigation.Platforms);
+        Assert.Equal("Configuración", UiText.Navigation.Settings);
+    }
+
+    [Fact]
+    public void SpecQuotedTexts_ArePresent()
+    {
+        Assert.Equal("Exportar diagnósticos", UiText.Diagnostics.Action);
+        Assert.Equal("Continuar", UiText.Errors.OptionContinue);
+        Assert.Equal("Iniciar de cero", UiText.Startup.StartFresh);
+        Assert.Equal("Reintentar", UiText.Startup.Retry);
+    }
+}

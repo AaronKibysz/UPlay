@@ -1,0 +1,91 @@
+<Window
+    x:Class="UPlay.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:UPlay.App.ViewModels">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.ShowSlowLoadingNotice, Mode=OneWay}"
+                IsClosable="False"
+                Severity="Warning"
+                Message="{x:Bind ViewModel.SlowLoadingNoticeText, Mode=OneWay}" />
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.ShowLogWriteFailureNotice, Mode=OneWay}"
+                IsClosable="False"
+                Severity="Warning"
+                Message="{x:Bind ViewModel.LogWriteFailureNoticeText, Mode=OneWay}" />
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.ShowConfigRestoredNotice, Mode=OneWay}"
+                IsClosable="False"
+                Severity="Warning"
+                Message="{x:Bind ViewModel.ConfigRestoredNoticeText, Mode=OneWay}" />
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.ShowReadOnlyNotice, Mode=OneWay}"
+                IsClosable="False"
+                Severity="Warning"
+                Message="{x:Bind ViewModel.ReadOnlyNoticeText, Mode=OneWay}" />
+        </StackPanel>
+
+        <NavigationView
+            Grid.Row="1"
+            x:Name="Navigation"
+            IsSettingsVisible="False"
+            IsBackButtonVisible="Collapsed"
+            PaneDisplayMode="Left"
+            AlwaysShowHeader="True"
+            PaneTitle="{x:Bind ViewModel.ProductName}"
+            Header="{x:Bind ViewModel.Navigation.CurrentTitle, Mode=OneWay}"
+            MenuItemsSource="{x:Bind ViewModel.Navigation.Sections}"
+            SelectionChanged="OnNavigationSelectionChanged">
+
+            <NavigationView.MenuItemTemplate>
+                <DataTemplate x:DataType="vm:NavigationSectionItem">
+                    <NavigationViewItem Content="{x:Bind Label}" Tag="{x:Bind Section}">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="{x:Bind Glyph}" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                </DataTemplate>
+            </NavigationView.MenuItemTemplate>
+
+            <Grid>
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="16"
+                    Visibility="{x:Bind VisibleWhen(ViewModel.IsLoading), Mode=OneWay}">
+                    <ProgressRing
+                        HorizontalAlignment="Center"
+                        IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Text="{x:Bind ViewModel.LoadingText}" />
+                </StackPanel>
+
+                <StackPanel
+                    Margin="32"
+                    Spacing="12"
+                    Visibility="{x:Bind VisibleWhen(ViewModel.IsPlaceholderVisible), Mode=OneWay}">
+                    <TextBlock
+                        Style="{StaticResource TitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Navigation.CurrentTitle, Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        TextWrapping="Wrap"
+                        Text="{x:Bind ViewModel.Navigation.CurrentPlaceholder, Mode=OneWay}" />
+                </StackPanel>
+
+                <ContentControl
+                    x:Name="SettingsHost"
+                    Visibility="{x:Bind VisibleWhen(ViewModel.IsSettingsVisible), Mode=OneWay}" />
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>
