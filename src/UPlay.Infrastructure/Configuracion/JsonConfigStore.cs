@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -58,7 +59,7 @@ public sealed class JsonConfigStore : IConfigStore
         try
         {
             ct.ThrowIfCancellationRequested();
-            return LoadCore(ct);
+            return await Task.Run(() => LoadCore(ct), ct).ConfigureAwait(false);
         }
         finally
         {
@@ -74,12 +75,104 @@ public sealed class JsonConfigStore : IConfigStore
         try
         {
             ct.ThrowIfCancellationRequested();
-            WriteAtomically(config, ct);
+            await Task.Run(() => WriteAtomically(config, ct), ct).ConfigureAwait(false);
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<int?> ReadSchemaVersionAsync(CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            return await Task.Run(() => ReadSchemaVersionCore(ct), ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private int? ReadSchemaVersionCore(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        try
+        {
+            if (!File.Exists(_configPath))
+            {
+                return null;
+            }
+
+            using var stream = new FileStream(_configPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (stream.Length > MaxFileSizeBytes)
+            {
+                return null;
+            }
+
+            var bytes = new byte[checked((int)stream.Length)];
+            stream.ReadExactly(bytes);
+            ct.ThrowIfCancellationRequested();
+            return TryReadSchemaVersion(bytes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return null;
+        }
+    }
+
+    private static int? TryReadSchemaVersion(byte[] bytes)
+    {
+        ReadOnlySpan<byte> content = bytes;
+        if (content.Length >= 3 && content[0] == 0xEF && content[1] == 0xBB && content[2] == 0xBF)
+        {
+            content = content[3..];
+        }
+
+        if (content.IsEmpty)
+        {
+            return null;
+        }
+
+        string json;
+        try
+        {
+            json = StrictUtf8.GetString(content);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+
+        JsonNode? node;
+        try
+        {
+            node = JsonNode.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        if (node is not JsonObject root
+            || !root.TryGetPropertyValue("schemaVersion", out var schemaNode)
+            || schemaNode is not JsonValue schemaValue
+            || !TryGetExactInt32(schemaValue, out var schemaVersion)
+            || schemaVersion != AppConfig.CurrentSchemaVersion)
+        {
+            return null;
+        }
+
+        return schemaVersion;
     }
 
     private ConfigLoadResult LoadCore(CancellationToken ct)

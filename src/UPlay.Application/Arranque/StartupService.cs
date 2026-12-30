@@ -47,7 +47,14 @@ public sealed class StartupService
     }
 
     /// <summary>Ejecuta el arranque y devuelve el resultado sin lanzar avisos de interfaz.</summary>
-    public async Task<StartupOutcome> RunAsync(CancellationToken ct)
+    public Task<StartupOutcome> RunAsync(CancellationToken ct)
+    {
+        // Todo el arranque (incluidas las lecturas y escrituras síncronas de los puertos) se
+        // ejecuta fuera del hilo de interfaz (plan.md §4, RNF-02).
+        return Task.Run(() => RunCoreAsync(ct));
+    }
+
+    private async Task<StartupOutcome> RunCoreAsync(CancellationToken ct)
     {
         // Paso 1: instancia única antes de leer o escribir cualquier dato (RF-10, CU-04).
         if (!_instanceCoordinator.TryBecomePrimary())
@@ -85,9 +92,8 @@ public sealed class StartupService
         var status = _dataFolderInitializer.Initialize();
         if (!status.Exists || !status.IsWritable)
         {
-            return new StartupReadOnly(string.IsNullOrWhiteSpace(status.FailureReason)
-                ? UiText.Startup.DataFolderNotWritable
-                : status.FailureReason);
+            // El motivo técnico (tipo de excepción, mensaje) nunca llega a la interfaz (RF-13, CA-12).
+            return new StartupReadOnly(MapReadOnlyReason(status));
         }
 
         // Primer arranque o carpeta existente sin constancia: se guarda la constancia si no existe.
@@ -131,29 +137,27 @@ public sealed class StartupService
         return new StartupReady(GetConfig(loadResult), loadResult);
     }
 
-    private StartupOutcome HandleSecondInstance()
+    private static StartupOutcome HandleSecondInstance()
     {
-        // La segunda instancia no crea ni modifica datos de usuario. Solo registra SECOND_INSTANCE
-        // si la carpeta de datos ya existe y es escribible (RF-06, RF-10).
-        DataFolderStatus status;
-        try
-        {
-            status = _dataFolderInitializer.Inspect();
-        }
-        catch (Exception)
-        {
-            status = new DataFolderStatus(false, false, false, null);
-        }
-
-        if (status.Exists && status.IsWritable)
-        {
-            _log.Write(
-                AppLogLevel.Info,
-                AppEventCode.SecondInstance,
-                UiText.LogMessages.SecondInstance);
-        }
-
+        // La segunda instancia no inspecciona, crea, modifica ni registra nada (RF-10, CA-07,
+        // CA-18). El host sale antes de crear servicios o ventana, y la instancia principal
+        // registra SECOND_INSTANCE cuando recibe la activación redirigida.
         return new StartupSecondInstance();
+    }
+
+    private static string MapReadOnlyReason(DataFolderStatus status)
+    {
+        if (!status.Exists)
+        {
+            return UiText.Startup.DataFolderUnavailable;
+        }
+
+        if (!status.IsReadable)
+        {
+            return UiText.Startup.DataFolderUnreadable;
+        }
+
+        return UiText.Startup.DataFolderNotWritable;
     }
 
     private void WriteFirstRunRecord()

@@ -7,7 +7,7 @@
 | Plan técnico | `plan.md` (documento de referencia; aprobado el 2026-12-26 según su cabecera y `tasks.md`) |
 | Tareas | `tasks.md` (T-016 es la tarea que crea este documento) |
 | Fecha de este documento | 2026-12-26 |
-| Última actualización | 2026-12-29 (cierre de T-017 a T-021 y verificación del host T-018/T-019; agente principal) |
+| Última actualización | 2026-12-30 (correcciones de auditoría M-01 a M-08; agente principal) |
 | Redactado por | `documenter` |
 
 > Documento de contexto obligatorio de nivel C (`docs/workflow.md`, sección 2). Resume el contexto operativo de la spec y enlaza a `spec.md`, `plan.md`, `tasks.md` y a las fuentes; no los sustituye ni los resume íntegros. No aprueba nada ni cambia requisitos, decisiones ni estados. Los datos personales reales, rutas de usuario reales y credenciales se sustituyen por marcadores como `%LOCALAPPDATA%\GAME HUB`.
@@ -16,11 +16,11 @@ Referencias de proceso: `docs/workflow.md`, `docs/decisions/README.md`, `docs/co
 
 ---
 
-## 1. Estado de implementación (actualizado el 2026-12-29)
+## 1. Estado de implementación (actualizado el 2026-12-30)
 
 - **T-001 a T-016: completadas** (2026-12-26 a 2026-12-29). Incluye la solución y el SDK, los contratos de `UPlay.Application`, el redactor de secretos, el registro técnico asíncrono con rotación, la carpeta de datos y la constancia de arranque, la configuración JSON con escritura atómica, la instancia única, el servicio de arranque, los textos centralizados, el manejo de excepciones no controladas, el paquete de diagnósticos, la exportación atómica con cancelación, las pruebas de arquitectura y este documento de contexto.
 - **T-017 a T-021: implementadas** (2026-12-29) tras la confirmación del usuario del 2026-12-29: host WinUI 3 desempaquetado (`UPlay.App`) con siete secciones y navegación, verificación de ubicación (T-018), integración de arranque, instancia única y errores (T-019), diálogo de primer arranque (T-020) y página Configuración (T-021). Incluye los proyectos `UPlay.App` y `UPlay.App.Tests` en `UPlay.sln`, la página Configuración con exportación de diagnósticos y los ViewModels y servicios de host con pruebas.
-- **Verificación automatizada (2026-12-29):** `dotnet build UPlay.sln` con 0 errores y 0 advertencias; `dotnet test --project tests/UPlay.Application.Tests` con 51/51; `dotnet test --project tests/UPlay.Infrastructure.Tests` con 118/118; `dotnet test --project tests/UPlay.App.Tests` con 52/52 (221 en total). Detalle por tarea en `tasks.md`.
+- **Verificación automatizada (2026-12-30):** `dotnet build UPlay.sln` con 0 errores y 0 advertencias; `dotnet test --project tests/UPlay.Application.Tests` con 54/54; `dotnet test --project tests/UPlay.Infrastructure.Tests` con 132/132; `dotnet test --project tests/UPlay.App.Tests` con 55/55 (241 en total), tras aplicar las correcciones de auditoría M-01 a M-08. El 2026-12-29, antes de la auditoría, fueron 51 + 118 + 52 = 221 en verde. Detalle por tarea y por hallazgo en `tasks.md` y en la sección 6.2.
 - **Verificación del host (2026-12-29):** el host se ejecutó de forma desempaquetada con `Microsoft.WindowsAppRuntime.2` 2.7.2.0 (ya instalado). T-018 quedó verificada (H-01, H-02 en modo desempaquetado y H-03): los datos se crearon en `%LOCALAPPDATA%\GAME HUB` y la constancia en `HKCU\Software\GAME HUB`, sin redirección. T-019 verificó `APP_START`, cierre ordenado con `APP_STOP`, segunda instancia con código 0, `SECOND_INSTANCE` en el registro de la instancia principal y restauración/enfoque de la ventana minimizada (H-04 y CA-07 parcial). Evidencia en `plan.md` §8.3 y en la sección 6.1.
 - **Subagentes:** los intentos de usar `implementer` y `code-reviewer` fallaron por un error del proveedor («OpenCode Go is active. Switch to an OpenCode Go model to keep going.») tras tres intentos; la implementación y la revisión de las tareas pendientes las realizó el agente principal.
 - **Pendiente:** T-022/C-06 (verificación manual y mediciones) y las Mh de interfaz de T-019, T-020 y T-021 (aviso visual de error, diálogo de carpeta ausente, página Configuración, siete secciones visibles, revisión de idioma, CA-10/CA-14 con red desactivada, CA-13, CA-17 y RNF-02). Depende de PQ-07, PQ-08 y PQ-09; PQ-01, PQ-02, PQ-04 y PQ-06 están resueltas.
@@ -154,7 +154,7 @@ Guía de pruebas consultada además en `plan.md`, sección 6.2: Microsoft Learn 
 
 ## 6. Registro de verificación pendiente
 
-Las comprobaciones manuales siguientes están **pendientes** a la fecha de este documento y **no se declaran cumplidas**. La verificación de host de T-017 a T-021 que sí se ejecutó consta en la sección 6.1 y en `plan.md` §8.3. Las pruebas automatizadas de T-001 a T-021 están en verde el 2026-12-29: 51 en `UPlay.Application.Tests`, 118 en `UPlay.Infrastructure.Tests` y 52 en `UPlay.App.Tests` (221 en total).
+Las comprobaciones manuales siguientes están **pendientes** a la fecha de este documento y **no se declaran cumplidas**. La verificación de host de T-017 a T-021 que sí se ejecutó consta en la sección 6.1 y en `plan.md` §8.3. Las pruebas automatizadas de T-001 a T-021 están en verde el 2026-12-30: 54 en `UPlay.Application.Tests`, 132 en `UPlay.Infrastructure.Tests` y 55 en `UPlay.App.Tests` (241 en total), incluidas las correcciones de auditoría.
 
 | Criterio / requisito | Verificación | Tarea o vía | Estado |
 |---|---|---|---|
@@ -184,6 +184,23 @@ Entorno: Windows 11 26H2 (build 26300.10251 x64), .NET SDK 10.0.405, `Microsoft.
 | T-019: registro de arranque y cierre | `APP_START` con «GAME HUB 0.1.0 iniciado» y `APP_STOP` tras cerrar la ventana | `logs\gamehub-000001.log` |
 | T-019 / CA-07 (minimizada) / H-04 | Segunda ejecución terminó con código 0; `SECOND_INSTANCE` se añadió al registro de la instancia principal; con la ventana minimizada, la primera ventana se restauró y pasó a primer plano | Inspección con `IsIconic` y `GetForegroundWindow`; registro del host |
 | Pendiente | Aviso visual de error (CA-08), diálogo de carpeta ausente (CA-18/T-020), página Configuración (CA-11/CA-20/T-021), siete secciones visibles (CA-09), idioma (CA-12), CA-10/CA-14/C-13/CA-17/RNF-02 | C-06 (T-022) y Mh de T-019/T-020/T-021 |
+
+### 6.2 Correcciones de auditoría (2026-12-30)
+
+Auditoría independiente con el perfil `auditor` (solo lectura): 0 hallazgos críticos, 0 altos, 8 medios (M-01 a M-08) y 18 bajos (B-01 a B-18). Se aplicaron los 8 medios y el tiempo máximo del hilo propietario del mutex (B-01); el resto de bajas queda como observación admitida. Detalle completo en `tasks.md` (notas de cierre, 2026-12-30) y en `plan.md` (§4, §5.2, §5.3, §5.4, §7).
+
+| ID | Corrección | Evidencia |
+|---|---|---|
+| M-01 | Volcado acotado de la cola de registro en rutas terminales (`LogWriter.TryFlush`, `App.OnAppDomainUnhandledException`, `TryShowMinimalStartupFailure`) y liberación de servicios antes de salir | `LogWriterTests.TryFlush_WritesQueuedEntryBeforeReturning` |
+| M-02 | Límite de 64 KB por entrada de registro con truncado UTF-8 y marcador `[TRUNCADO]` | `RotacionTests` (entrada sobredimensionada y límite por archivo) |
+| M-03 | E/S de configuración, arranque, paquete, exportación y composición del host fuera del hilo de interfaz (`Task.Run`) | Pruebas existentes en verde; RNF-02 sigue pendiente de medición en C-06 |
+| M-04 | Ninguna ruta de escritura recrea la carpeta de datos o `logs\`; el exportador rechaza si falta la carpeta de datos (CA-18) | `LogWriterTests`, `JsonConfigStoreTests`, `DiagnosticsPackageBuilderTests`, `ExportacionAtomicaTests` |
+| M-05 | `IConfigStore.ReadSchemaVersionAsync` de solo lectura; `config.json` no se crea, copia, restaura ni modifica al exportar; versión desconocida se muestra como `desconocida` | `JsonConfigStoreTests`, `DiagnosticsPackageBuilderTests`, `PaqueteDiagnosticosTests`, `ExportacionAtomicaTests` |
+| M-06 | La segunda instancia no inspecciona ni registra datos; `FallbackInstanceGuard` cubre el fallo de la API de instancia de Windows App SDK antes de crear servicios/ventana | `StartupServiceTests`, `StartupServiceIntegracionTests`, `FallbackInstanceGuardTests` |
+| M-07 | `CoWaitForMultipleObjects` con `uint`; redirección acotada a 5 s; handle del evento solo se cierra si la redirección terminó; espera máxima de 10 s en el hilo del mutex (B-01) | Revisión de `SingleInstance`, `NativeMethods` y `MutexInstanceCoordinator`; compilación en verde |
+| M-08 | Motivos de solo lectura del arranque salen solo de `UiText` (`DataFolderUnavailable`, `DataFolderUnreadable`, `DataFolderNotWritable`); nunca se expone `FailureReason` ni el tipo de excepción | `StartupServiceTests`, `UiTextTests` |
+
+Verificación tras las correcciones (2026-12-30): `dotnet build UPlay.sln` con 0 errores y 0 advertencias; 54/54 en `UPlay.Application.Tests`, 132/132 en `UPlay.Infrastructure.Tests` y 55/55 en `UPlay.App.Tests` (241 en total). No se volvió a ejecutar el host ni se hicieron mediciones manuales; siguen pendientes C-06 y las Mh de interfaz, y no se movió ni borró la carpeta de datos real.
 
 ---
 

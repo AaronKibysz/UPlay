@@ -2,6 +2,7 @@ using UPlay.Application.Arranque;
 using UPlay.Application.Configuracion;
 using UPlay.Application.Eventos;
 using UPlay.Application.Puertos;
+using UPlay.Application.Textos;
 using Xunit;
 
 namespace UPlay.Application.Tests.Arranque;
@@ -32,7 +33,7 @@ public sealed class StartupServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_SecondInstanceWithWritableFolder_LogsSecondInstanceWithoutTouchingData()
+    public async Task RunAsync_SecondInstance_DoesNotInspectLogOrTouchData()
     {
         var steps = new List<string>();
         var coordinator = new FakeInstanceCoordinator(isPrimary: false, steps);
@@ -45,15 +46,13 @@ public sealed class StartupServiceTests : IDisposable
         var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
 
         Assert.IsType<StartupSecondInstance>(outcome);
-        Assert.Equal(["instance", "folder.Inspect", "log:SecondInstance"], steps);
+        Assert.Equal(["instance"], steps);
         Assert.Equal(0, initializer.InitializeCalls);
-        Assert.Equal(1, initializer.InspectCalls);
+        Assert.Equal(0, initializer.InspectCalls);
         Assert.Empty(firstRunStore.WrittenRecords);
         Assert.Equal(0, firstRunStore.ReadCalls);
         Assert.Equal(0, configStore.LoadCalls);
-        var entry = Assert.Single(log.Entries);
-        Assert.Equal(AppLogLevel.Info, entry.Level);
-        Assert.Equal(AppEventCode.SecondInstance, entry.Code);
+        Assert.Empty(log.Entries);
     }
 
     [Fact]
@@ -76,7 +75,7 @@ public sealed class StartupServiceTests : IDisposable
         Assert.IsType<StartupSecondInstance>(outcome);
         Assert.Empty(log.Entries);
         Assert.Equal(0, initializer.InitializeCalls);
-        Assert.Equal(1, initializer.InspectCalls);
+        Assert.Equal(0, initializer.InspectCalls);
     }
 
     [Fact]
@@ -293,7 +292,8 @@ public sealed class StartupServiceTests : IDisposable
         var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
 
         var readOnly = Assert.IsType<StartupReadOnly>(outcome);
-        Assert.Equal(failureReason, readOnly.Reason);
+        Assert.Equal(UiText.Startup.DataFolderNotWritable, readOnly.Reason);
+        Assert.DoesNotContain("Exception", readOnly.Reason, StringComparison.Ordinal);
         Assert.Equal(0, configStore.LoadCalls);
         Assert.Empty(log.Entries);
         Assert.Empty(firstRunStore.WrittenRecords);
@@ -319,10 +319,32 @@ public sealed class StartupServiceTests : IDisposable
         var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
 
         var readOnly = Assert.IsType<StartupReadOnly>(outcome);
-        Assert.Equal("IOException: disco lleno", readOnly.Reason);
+        Assert.Equal(UiText.Startup.DataFolderUnavailable, readOnly.Reason);
+        Assert.DoesNotContain("IOException", readOnly.Reason, StringComparison.Ordinal);
         Assert.Empty(firstRunStore.WrittenRecords);
         Assert.Equal(0, configStore.LoadCalls);
         Assert.Empty(log.Entries);
+    }
+
+    [Fact]
+    public async Task RunAsync_UnreadableFolder_ReturnsReadableUiTextReasonWithoutExceptionDetails()
+    {
+        var steps = new List<string>();
+        var initializer = new FakeDataFolderInitializer(
+            new DataFolderStatus(Exists: true, IsReadable: false, IsWritable: false, "System.UnauthorizedAccessException: denegado"),
+            steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: true, steps),
+            new FakeFirstRunStore(null, recordUnavailable: false, steps),
+            initializer,
+            new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps),
+            new RecordingAppLog(steps));
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        var readOnly = Assert.IsType<StartupReadOnly>(outcome);
+        Assert.Equal(UiText.Startup.DataFolderUnreadable, readOnly.Reason);
+        Assert.DoesNotContain("Exception", readOnly.Reason, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -445,6 +467,12 @@ public sealed class StartupServiceTests : IDisposable
         {
             steps.Add("config.Save");
             return Task.CompletedTask;
+        }
+
+        public Task<int?> ReadSchemaVersionAsync(CancellationToken ct)
+        {
+            steps.Add("config.ReadSchemaVersion");
+            return Task.FromResult<int?>(AppConfig.CurrentSchemaVersion);
         }
     }
 

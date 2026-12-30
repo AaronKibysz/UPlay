@@ -105,7 +105,8 @@ public sealed class DiagnosticsPackageBuilderTests : IDisposable
 
         Assert.Equal(1, initializer.InspectCalls);
         Assert.Equal(0, initializer.InitializeCalls);
-        Assert.Equal(1, configStore.LoadCalls);
+        Assert.Equal(0, configStore.LoadCalls);
+        Assert.Equal(1, configStore.SchemaVersionCalls);
     }
 
     [Fact]
@@ -192,16 +193,13 @@ public sealed class DiagnosticsPackageBuilderTests : IDisposable
     }
 
     [Fact]
-    public async Task BuildAsync_RestoredConfig_UsesRestoredSchemaVersion()
+    public async Task BuildAsync_UsesReadOnlySchemaVersionWithoutLoadingConfig()
     {
         var ct = TestContext.Current.CancellationToken;
-        var restored = new ConfigRestoredDefault(
-            new AppConfig(),
-            Path.Combine(_dataFolderPath, "config.json.corrupt-20261229T093000Z.bak"),
-            ConfigProblem.Corrupt);
+        var configStore = new FakeConfigStore(new ConfigLoaded(new AppConfig()), schemaVersion: 1);
         var builder = CreateBuilder(
             new FakeDataFolderInitializer(DataFolderStatusForSummary()),
-            new FakeConfigStore(restored),
+            configStore,
             new FakeWindowsInfo("25H2", "26200"));
 
         await builder.BuildAsync(_packagePath, ct);
@@ -210,7 +208,47 @@ public sealed class DiagnosticsPackageBuilderTests : IDisposable
             Path.Combine(_packagePath, DiagnosticsPackageBuilder.SummaryFileName),
             ct);
         Assert.Contains("Versión de esquema de la configuración: 1", summary, StringComparison.Ordinal);
-        Assert.DoesNotContain(".bak", summary, StringComparison.Ordinal);
+        Assert.Equal(0, configStore.LoadCalls);
+        Assert.Equal(1, configStore.SchemaVersionCalls);
+    }
+
+    [Fact]
+    public async Task BuildAsync_UnknownSchemaVersion_SummaryShowsUnknownText()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var configStore = new FakeConfigStore(new ConfigLoaded(new AppConfig()), schemaVersion: null);
+        var builder = CreateBuilder(
+            new FakeDataFolderInitializer(DataFolderStatusForSummary()),
+            configStore,
+            new FakeWindowsInfo("25H2", "26200"));
+
+        await builder.BuildAsync(_packagePath, ct);
+
+        var summary = await File.ReadAllTextAsync(
+            Path.Combine(_packagePath, DiagnosticsPackageBuilder.SummaryFileName),
+            ct);
+        Assert.Contains(
+            $"Versión de esquema de la configuración: {UPlay.Application.Textos.UiText.DiagnosticsPackage.UnknownSchemaVersion}",
+            summary,
+            StringComparison.Ordinal);
+        Assert.Equal(0, configStore.LoadCalls);
+        Assert.Equal(1, configStore.SchemaVersionCalls);
+    }
+
+    [Fact]
+    public async Task BuildAsync_DataFolderMissing_ThrowsAndDoesNotRecreateFolder()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Directory.Delete(_dataFolderPath, recursive: true);
+        var builder = CreateBuilder(
+            new FakeDataFolderInitializer(new DataFolderStatus(false, false, false, null)),
+            new FakeConfigStore(new ConfigLoaded(new AppConfig())),
+            new FakeWindowsInfo("25H2", "26200"));
+
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => builder.BuildAsync(_packagePath, ct));
+
+        Assert.False(Directory.Exists(_dataFolderPath));
+        Assert.False(Directory.Exists(_packagePath));
     }
 
     [Fact]
@@ -296,9 +334,13 @@ public sealed class DiagnosticsPackageBuilderTests : IDisposable
         }
     }
 
-    private sealed class FakeConfigStore(ConfigLoadResult result) : IConfigStore
+    private sealed class FakeConfigStore(
+        ConfigLoadResult result,
+        int? schemaVersion = AppConfig.CurrentSchemaVersion) : IConfigStore
     {
         public int LoadCalls { get; private set; }
+
+        public int SchemaVersionCalls { get; private set; }
 
         public Task<ConfigLoadResult> LoadAsync(CancellationToken ct)
         {
@@ -308,6 +350,13 @@ public sealed class DiagnosticsPackageBuilderTests : IDisposable
         }
 
         public Task SaveAsync(AppConfig config, CancellationToken ct) => Task.CompletedTask;
+
+        public Task<int?> ReadSchemaVersionAsync(CancellationToken ct)
+        {
+            SchemaVersionCalls++;
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult(schemaVersion);
+        }
     }
 
     private sealed class FakeWindowsInfo(string displayVersion, string build) : IWindowsInfo

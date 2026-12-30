@@ -147,7 +147,7 @@ public sealed class StartupServiceIntegracionTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_SecondInstanceWithWritableFolder_LogsSecondInstanceWithoutChangingConfig()
+    public async Task RunAsync_SecondInstanceWithWritableFolder_DoesNotWriteLogOrChangeConfig()
     {
         var ct = TestContext.Current.CancellationToken;
         var initializer = new DataFolderInitializer(_dataFolderPath);
@@ -177,9 +177,7 @@ public sealed class StartupServiceIntegracionTests : IDisposable
 
         Assert.IsType<StartupSecondInstance>(outcome);
         await log.FlushAsync();
-        var lines = await SharedLogFileReader.ReadAllLinesAsync(log.ActiveLogPath);
-        var entry = Assert.Single(lines);
-        Assert.Contains("|INFO|SECOND_INSTANCE|", entry, StringComparison.Ordinal);
+        Assert.False(File.Exists(log.ActiveLogPath));
         Assert.Equal(configBefore, await File.ReadAllTextAsync(configPath, Utf8NoBom, ct));
         Assert.False(File.Exists(Path.Combine(_dataFolderPath, DataFolderInitializer.ProbeFileName)));
         Assert.False(File.Exists(Path.Combine(_dataFolderPath, JsonConfigStore.TempFileName)));

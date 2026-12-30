@@ -67,8 +67,21 @@ public sealed partial class DiagnosticsPackageBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(packageDirectory);
         ct.ThrowIfCancellationRequested();
 
+        // La sonda de la carpeta de datos, la lectura de la versión de esquema y la creación
+        // de archivos se ejecutan fuera del hilo de interfaz (plan.md §4, RNF-02).
+        await Task.Run(() => BuildCoreAsync(packageDirectory, ct), ct).ConfigureAwait(false);
+    }
+
+    private async Task BuildCoreAsync(string packageDirectory, CancellationToken ct)
+    {
         var dataFolderPath = _dataFolderLocator.Path;
         var status = _dataFolderInitializer.Inspect();
+        if (!status.Exists)
+        {
+            // CA-18: ninguna ruta de escritura recrea la carpeta de datos eliminada.
+            throw new DirectoryNotFoundException("The GAME HUB data folder does not exist.");
+        }
+
         var schemaVersion = await ReadSchemaVersionAsync(ct).ConfigureAwait(false);
 
         Directory.CreateDirectory(packageDirectory);
@@ -96,19 +109,14 @@ public sealed partial class DiagnosticsPackageBuilder
             .ConfigureAwait(false);
     }
 
-    private async Task<int> ReadSchemaVersionAsync(CancellationToken ct)
+    private async Task<string> ReadSchemaVersionAsync(CancellationToken ct)
     {
-        var loadResult = await _configStore.LoadAsync(ct).ConfigureAwait(false);
-        return loadResult switch
-        {
-            ConfigLoaded loaded => loaded.Config.SchemaVersion,
-            ConfigCreated created => created.Config.SchemaVersion,
-            ConfigRestoredDefault restored => restored.Config.SchemaVersion,
-            _ => AppConfig.CurrentSchemaVersion
-        };
+        var schemaVersion = await _configStore.ReadSchemaVersionAsync(ct).ConfigureAwait(false);
+        return schemaVersion?.ToString(CultureInfo.InvariantCulture)
+            ?? UiText.DiagnosticsPackage.UnknownSchemaVersion;
     }
 
-    private string BuildSummary(int schemaVersion, DataFolderStatus status) =>
+    private string BuildSummary(string schemaVersion, DataFolderStatus status) =>
         string.Format(
             CultureInfo.InvariantCulture,
             UiText.DiagnosticsPackage.SummaryFormat,

@@ -30,6 +30,9 @@ public sealed class DiagnosticsExporter : IDiagnosticsExporter
     public const string DestinationNotWritableReason =
         "DestinationRejected: destination folder is not writable.";
 
+    public const string DataFolderMissingReason =
+        "DataFolderMissing: the GAME HUB data folder does not exist.";
+
     private const string TimestampFormat = "yyyyMMdd'T'HHmmss'Z'";
 
     private readonly IDataFolderLocator _dataFolderLocator;
@@ -76,6 +79,13 @@ public sealed class DiagnosticsExporter : IDiagnosticsExporter
     {
         ct.ThrowIfCancellationRequested();
 
+        // La validación de rutas, el staging y la copia se ejecutan fuera del hilo de interfaz
+        // (plan.md §4, RNF-02).
+        return await Task.Run(() => ExportCoreAsync(destinationParent, ct), ct).ConfigureAwait(false);
+    }
+
+    private async Task<DiagnosticsResult> ExportCoreAsync(string destinationParent, CancellationToken ct)
+    {
         if (string.IsNullOrWhiteSpace(destinationParent))
         {
             return new DiagnosticsResult(false, null, DestinationMissingReason);
@@ -103,6 +113,12 @@ public sealed class DiagnosticsExporter : IDiagnosticsExporter
             return new DiagnosticsResult(false, null, DestinationMissingReason);
         }
 
+        if (!Directory.Exists(dataFolderPath))
+        {
+            // CA-18: exportar nunca recrea la carpeta de datos eliminada.
+            return new DiagnosticsResult(false, null, DataFolderMissingReason);
+        }
+
         var timestamp = _timeProvider.GetUtcNow().UtcDateTime.ToString(TimestampFormat, CultureInfo.InvariantCulture);
         var (finalPath, partialPath) = ChoosePackagePaths(destinationPath, PackagePrefix + timestamp);
 
@@ -121,7 +137,6 @@ public sealed class DiagnosticsExporter : IDiagnosticsExporter
                 return new DiagnosticsResult(false, null, DestinationNotWritableReason);
             }
 
-            _fileOperations.CreateDirectory(stagingRoot);
             await _builder.BuildAsync(stagingPath, ct).ConfigureAwait(false);
 
             ct.ThrowIfCancellationRequested();

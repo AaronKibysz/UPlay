@@ -120,7 +120,10 @@ public sealed class MutexInstanceCoordinator : IInstanceCoordinator
         _pendingCommand = command;
         _commandCompleted.Reset();
         _commandSignal.Set();
-        _commandCompleted.Wait();
+        if (!_commandCompleted.Wait(TimeSpan.FromSeconds(10)))
+        {
+            throw new TimeoutException("The instance coordinator worker thread did not respond in time.");
+        }
     }
 
     private void WorkerLoop()

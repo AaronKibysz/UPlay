@@ -7,13 +7,14 @@ namespace UPlay.Infrastructure.Registro;
 /// Technical log size limits (RF-07, plan.md §5.3, B-03).
 /// Production values are fixed constants; other values are only injectable from tests.
 /// </summary>
-internal sealed record LogLimits(long MaxFileBytes, int MaxFileCount)
+internal sealed record LogLimits(long MaxFileBytes, int MaxFileCount, int MaxEntryBytes = LogLimits.ProductionMaxEntryBytes)
 {
     public const long ProductionMaxFileBytes = 2L * 1024 * 1024;
     public const int ProductionMaxFileCount = 5;
+    public const int ProductionMaxEntryBytes = 64 * 1024;
     public const long ProductionTotalMaxBytes = ProductionMaxFileBytes * ProductionMaxFileCount;
 
-    public static LogLimits Production { get; } = new(ProductionMaxFileBytes, ProductionMaxFileCount);
+    public static LogLimits Production { get; } = new(ProductionMaxFileBytes, ProductionMaxFileCount, ProductionMaxEntryBytes);
 
     public void Validate()
     {
@@ -25,6 +26,11 @@ internal sealed record LogLimits(long MaxFileBytes, int MaxFileCount)
         if (MaxFileCount <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(MaxFileCount));
+        }
+
+        if (MaxEntryBytes <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(MaxEntryBytes));
         }
     }
 }
@@ -68,8 +74,8 @@ internal sealed class LogFileSet
 
     /// <summary>
     /// Selects the newest existing matching log file as active without creating the logs folder.
-    /// The folder is created lazily on the first write so constructing the writer never creates
-    /// data-folder files before the first-run decision (RF-03, RF-10, T-009).
+    /// No write path creates the data folder or the logs folder: if the folder is missing the
+    /// writer reports an I/O failure in memory (RF-03, CA-18, T-009).
     /// </summary>
     public void Initialize()
     {
@@ -108,7 +114,6 @@ internal sealed class LogFileSet
     /// <returns>Name of the new active log file.</returns>
     public string Rotate()
     {
-        Directory.CreateDirectory(LogsDirectory);
         var files = EnumerateLogFiles();
 
         var maxSequence = _activeSequence;

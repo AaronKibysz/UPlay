@@ -63,7 +63,7 @@ public sealed class EventosObligatoriosTests
     [Fact]
     public async Task Write_WhenDiskFails_DoesNotThrowAndRecordsFailureInMemory()
     {
-        using var temp = new TempLogDirectory();
+        using var temp = new TempLogDirectory(createLogsDirectory: false);
         File.WriteAllText(temp.LogsPath, "no es una carpeta");
         var writer = new LogWriter(temp.LogsPath, new RegexSecretRedactor());
         Exception? eventFailure = null;

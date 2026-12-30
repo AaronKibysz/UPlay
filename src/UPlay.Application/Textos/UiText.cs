@@ -33,7 +33,9 @@ public static class UiText
     /// <summary>Avisos y acciones del arranque (RF-03, RF-06, RF-10, CA-18).</summary>
     public static class Startup
     {
-        public const string DataFolderNotWritable = "No se puede crear la carpeta de datos de GAME HUB. La aplicación continúa en modo de solo lectura.";
+        public const string DataFolderNotWritable = "No se puede escribir en la carpeta de datos de GAME HUB. La aplicación continúa en modo de solo lectura.";
+        public const string DataFolderUnreadable = "No se puede leer la carpeta de datos de GAME HUB. La aplicación continúa en modo de solo lectura.";
+        public const string DataFolderUnavailable = "No se puede crear la carpeta de datos de GAME HUB. La aplicación continúa en modo de solo lectura.";
         public const string SecondInstance = "GAME HUB ya está en ejecución. Se ha restaurado la ventana existente.";
         public const string FirstRunMissingTitle = "No se encuentra la carpeta de datos";
         public const string FirstRunMissingMessage = "Existe constancia de un arranque anterior, pero la carpeta de datos no está en la ubicación esperada. No se ha borrado nada.";
@@ -129,6 +131,7 @@ public static class UiText
 
         public const string Yes = "Sí";
         public const string No = "No";
+        public const string UnknownSchemaVersion = "desconocida";
     }
 
     /// <summary>Mensajes de los eventos técnicos que pueden acabar en el registro y en el paquete (RF-06, RF-13).</summary>
@@ -161,6 +164,8 @@ public static class UiText
         new(Key(nameof(Navigation), nameof(Navigation.Settings)), Navigation.Settings),
 
         new(Key(nameof(Startup), nameof(Startup.DataFolderNotWritable)), Startup.DataFolderNotWritable),
+        new(Key(nameof(Startup), nameof(Startup.DataFolderUnreadable)), Startup.DataFolderUnreadable),
+        new(Key(nameof(Startup), nameof(Startup.DataFolderUnavailable)), Startup.DataFolderUnavailable),
         new(Key(nameof(Startup), nameof(Startup.SecondInstance)), Startup.SecondInstance),
         new(Key(nameof(Startup), nameof(Startup.FirstRunMissingTitle)), Startup.FirstRunMissingTitle),
         new(Key(nameof(Startup), nameof(Startup.FirstRunMissingMessage)), Startup.FirstRunMissingMessage),
@@ -213,6 +218,7 @@ public static class UiText
         new(Key(nameof(DiagnosticsPackage), nameof(DiagnosticsPackage.SummaryFormat)), DiagnosticsPackage.SummaryFormat),
         new(Key(nameof(DiagnosticsPackage), nameof(DiagnosticsPackage.Yes)), DiagnosticsPackage.Yes),
         new(Key(nameof(DiagnosticsPackage), nameof(DiagnosticsPackage.No)), DiagnosticsPackage.No),
+        new(Key(nameof(DiagnosticsPackage), nameof(DiagnosticsPackage.UnknownSchemaVersion)), DiagnosticsPackage.UnknownSchemaVersion),
 
         new(Key(nameof(LogMessages), nameof(LogMessages.ConfigCorruptFormat)), LogMessages.ConfigCorruptFormat),
         new(Key(nameof(LogMessages), nameof(LogMessages.ConfigBackupFormat)), LogMessages.ConfigBackupFormat),

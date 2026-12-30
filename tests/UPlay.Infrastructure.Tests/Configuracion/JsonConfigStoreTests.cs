@@ -304,6 +304,64 @@ public sealed class JsonConfigStoreTests : IDisposable
         Assert.Contains("\"settings\": {", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ReadSchemaVersion_MissingFile_ReturnsNullWithoutCreatingAnything()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var store = new JsonConfigStore(_dataFolder, new FixedTimeProvider(FixedUtcNow));
+
+        var version = await store.ReadSchemaVersionAsync(ct);
+
+        Assert.Null(version);
+        Assert.False(File.Exists(_configPath));
+        Assert.Empty(Directory.GetFileSystemEntries(_dataFolder));
+    }
+
+    [Theory]
+    [InlineData("{ \"schemaVersion\": 1, \"settings\": ")]
+    [InlineData("{\"schemaVersion\":2,\"settings\":{}}")]
+    [InlineData("{\"schemaVersion\":\"1\",\"settings\":{}}")]
+    [InlineData("")]
+    public async Task ReadSchemaVersion_DamagedOrUnknown_ReturnsNullWithoutModifyingConfig(string content)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var originalBytes = Utf8NoBom.GetBytes(content);
+        File.WriteAllBytes(_configPath, originalBytes);
+        var store = new JsonConfigStore(_dataFolder, new FixedTimeProvider(FixedUtcNow));
+
+        var version = await store.ReadSchemaVersionAsync(ct);
+
+        Assert.Null(version);
+        Assert.Equal(originalBytes, File.ReadAllBytes(_configPath));
+        Assert.Empty(Directory.GetFiles(_dataFolder, "*" + JsonConfigStore.BackupSuffix));
+        Assert.False(File.Exists(Path.Combine(_dataFolder, JsonConfigStore.TempFileName)));
+    }
+
+    [Fact]
+    public async Task ReadSchemaVersion_ValidFile_ReturnsCurrentSchemaVersion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        File.WriteAllText(_configPath, "{\"schemaVersion\":1,\"settings\":{}}", Utf8NoBom);
+
+        var version = await new JsonConfigStore(_dataFolder).ReadSchemaVersionAsync(ct);
+
+        Assert.Equal(AppConfig.CurrentSchemaVersion, version);
+    }
+
+    [Fact]
+    public async Task Operations_WhenDataFolderMissing_DoNotRecreateIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var missingFolder = Path.Combine(_testRoot, "GAME HUB ausente");
+        Assert.False(Directory.Exists(missingFolder));
+        var store = new JsonConfigStore(missingFolder);
+
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => store.LoadAsync(ct));
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => store.SaveAsync(new AppConfig(), ct));
+        Assert.Null(await store.ReadSchemaVersionAsync(ct));
+        Assert.False(Directory.Exists(missingFolder));
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;

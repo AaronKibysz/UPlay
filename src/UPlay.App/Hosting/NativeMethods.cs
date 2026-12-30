@@ -42,7 +42,7 @@ internal static class NativeMethods
     internal static extern uint CoWaitForMultipleObjects(
         uint flags,
         uint timeout,
-        ulong handleCount,
+        uint handleCount,
         IntPtr[] handles,
         out uint index);
 }

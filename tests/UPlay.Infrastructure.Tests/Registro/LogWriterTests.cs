@@ -184,6 +184,35 @@ public sealed class LogWriterTests
 
         Assert.Null(exception);
     }
+
+    [Fact]
+    public async Task TryFlush_WritesQueuedEntryBeforeReturning()
+    {
+        using var temp = new TempLogDirectory();
+        await using var writer = new LogWriter(temp.LogsPath, new RegexSecretRedactor());
+
+        writer.Write(AppLogLevel.Error, AppEventCode.UnhandledException, "fallo terminal de prueba");
+
+        Assert.True(writer.TryFlush(TimeSpan.FromSeconds(5)));
+        var line = Assert.Single(await SharedLogFileReader.ReadAllLinesAsync(writer.ActiveLogPath));
+        Assert.Contains("|ERROR|UNHANDLED_EXCEPTION|fallo terminal de prueba", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Write_WhenLogsFolderDoesNotExist_FailsInMemoryWithoutCreatingFolder()
+    {
+        using var temp = new TempLogDirectory(createLogsDirectory: false);
+        Assert.False(Directory.Exists(temp.LogsPath));
+        await using var writer = new LogWriter(temp.LogsPath, new RegexSecretRedactor());
+
+        var thrown = Record.Exception(() =>
+            writer.Write(AppLogLevel.Info, AppEventCode.AppStart, "inicio sin carpeta"));
+        await writer.FlushAsync();
+
+        Assert.Null(thrown);
+        Assert.True(writer.HasWriteFailure);
+        Assert.False(Directory.Exists(temp.LogsPath));
+    }
 }
 
 internal static class SharedLogFileReader
@@ -211,11 +240,15 @@ internal static class SharedLogFileReader
 
 internal sealed class TempLogDirectory : IDisposable
 {
-    public TempLogDirectory()
+    public TempLogDirectory(bool createLogsDirectory = true)
     {
         Root = Path.Combine(Path.GetTempPath(), "UPlay-LogWriterTests-" + Guid.NewGuid().ToString("N"));
         LogsPath = Path.Combine(Root, "logs");
         Directory.CreateDirectory(Root);
+        if (createLogsDirectory)
+        {
+            Directory.CreateDirectory(LogsPath);
+        }
     }
 
     public string Root { get; }

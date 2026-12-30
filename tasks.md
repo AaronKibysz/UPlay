@@ -9,7 +9,7 @@ Seguimiento de hitos. El checklist técnico de cada especificación vive en su p
 | H0 | Base documental SDD y política de permisos | Creada y en uso; pendiente revisión final del usuario |
 | H1 | Investigación técnica inicial (stack, SQLite/EF Core, MSIX, integraciones, descargas) | Informes preliminares creados. Pendiente: investigación de seguimiento de procesos y partidas guardadas |
 | H2 | Especificaciones del MVP (001 a 015) | En curso: SPEC-001 aprobada y en implementación; SPEC-002 a SPEC-015 pendientes |
-| H3 | Implementación por módulos | En curso: SPEC-001 T-001 a T-021 implementadas (núcleo sin interfaz y host WinUI 3, 2026-12-29); T-022/verificación manual pendiente |
+| H3 | Implementación por módulos | En curso: SPEC-001 T-001 a T-021 implementadas (núcleo sin interfaz y host WinUI 3, 2026-12-29) y correcciones de auditoría M-01 a M-08 aplicadas (2026-12-30); T-022/verificación manual pendiente |
 | H4 | Verificación del MVP y distribución MSIX | Pendiente |
 
 ## Tareas de la fase actual
@@ -29,7 +29,7 @@ Seguimiento de hitos. El checklist técnico de cada especificación vive en su p
 | F-10 | Revisión independiente de SPEC-001 (`spec-reviewer`) | Hecha (segunda revisión y correcciones; ver `MEMORY.md`) |
 | F-11 | Aprobación de SPEC-001 por el usuario | Hecha (2026-12-26) |
 | F-12 | Plan técnico de SPEC-001 | Hecho y aprobado (2026-12-26); `plan.md` y `tasks.md` |
-| F-13 | Implementación de SPEC-001 | En curso: T-001 a T-021 implementadas (2026-12-29); build 0 errores/0 advertencias y 221 pruebas en verde (51 Application, 118 Infrastructure, 52 App). Host ejecutado y verificado parcialmente (H-01 a H-04, arranque/cierre, segunda instancia). Pendiente: T-022/C-06 (verificación manual y mediciones) y PQ-07, PQ-08, PQ-09 |
+| F-13 | Implementación de SPEC-001 | En curso: T-001 a T-021 implementadas (2026-12-29) y correcciones de auditoría M-01 a M-08 aplicadas (2026-12-30); build 0 errores/0 advertencias y 241 pruebas en verde (54 Application, 132 Infrastructure, 55 App). Host ejecutado y verificado parcialmente (H-01 a H-04, arranque/cierre, segunda instancia). Pendiente: T-022/C-06 (verificación manual y mediciones) y PQ-07, PQ-08, PQ-09 |
 
 ## Próximo hito
 

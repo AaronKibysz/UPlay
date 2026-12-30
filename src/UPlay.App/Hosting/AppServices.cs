@@ -20,7 +20,7 @@ public sealed class AppServices : IDisposable
         IDataFolderInitializer dataFolderInitializer,
         LogWriter logWriter,
         IConfigStore configStore,
-        MutexInstanceCoordinator instanceCoordinator,
+        IInstanceCoordinator instanceCoordinator,
         StartupService startupService,
         DiagnosticsExporter diagnosticsExporter,
         UnhandledErrorHandler unhandledErrorHandler)
@@ -43,7 +43,7 @@ public sealed class AppServices : IDisposable
 
     public IConfigStore ConfigStore { get; }
 
-    public MutexInstanceCoordinator InstanceCoordinator { get; }
+    public IInstanceCoordinator InstanceCoordinator { get; }
 
     public StartupService StartupService { get; }
 
@@ -51,7 +51,7 @@ public sealed class AppServices : IDisposable
 
     public UnhandledErrorHandler UnhandledErrorHandler { get; }
 
-    public static AppServices CreateDefault()
+    public static AppServices CreateDefault(IInstanceCoordinator? instanceCoordinator = null)
     {
         var dataFolderLocator = new DataFolderLocator();
         var dataFolderInitializer = new DataFolderInitializer(dataFolderLocator);
@@ -71,9 +71,9 @@ public sealed class AppServices : IDisposable
             dataFolderLocator,
             diagnosticsPackageBuilder,
             logWriter);
-        var instanceCoordinator = new MutexInstanceCoordinator();
+        var coordinator = instanceCoordinator ?? new MutexInstanceCoordinator();
         var startupService = new StartupService(
-            instanceCoordinator,
+            coordinator,
             dataFolderLocator,
             dataFolderInitializer,
             new RegistryFirstRunStore(),
@@ -86,7 +86,7 @@ public sealed class AppServices : IDisposable
             dataFolderInitializer,
             logWriter,
             configStore,
-            instanceCoordinator,
+            coordinator,
             startupService,
             diagnosticsExporter,
             unhandledErrorHandler);

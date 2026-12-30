@@ -49,7 +49,8 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         try
         {
-            _services = AppServices.CreateDefault();
+            // Construir LogWriter y WindowsInfo hace E/S síncrona: fuera del hilo de interfaz (RNF-02).
+            _services = await Task.Run(() => AppServices.CreateDefault(SingleInstance.TakeFallbackCoordinator()));
             _services.LogWriter.WriteFailed += OnLogWriteFailed;
 
             _viewModel = new MainWindowViewModel();
@@ -254,14 +255,14 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             try
             {
-                Directory.CreateDirectory(expectedPath);
+                await Task.Run(() => Directory.CreateDirectory(expectedPath));
                 return FirstRunResolution.Continue(await RunStartupAttemptAsync());
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
             {
-                if (!await AskReadOnlyRetryAsync(UiText.Startup.DataFolderNotWritable))
+                if (!await AskReadOnlyRetryAsync(UiText.Startup.DataFolderUnavailable))
                 {
-                    return FirstRunResolution.ReadOnly(UiText.Startup.DataFolderNotWritable);
+                    return FirstRunResolution.ReadOnly(UiText.Startup.DataFolderUnavailable);
                 }
             }
         }
@@ -565,6 +566,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             HandleExceptionFromAnyThread(new InvalidOperationException());
         }
+
+        // Ruta terminal: el proceso puede terminar sin ejecutar continuaciones de la interfaz.
+        FlushLogBounded();
     }
 
     private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
@@ -599,6 +603,8 @@ public partial class App : Microsoft.UI.Xaml.Application
             // El aviso mínimo no depende del registro.
         }
 
+        FlushLogBounded();
+
         _ = NativeMethods.MessageBox(
             IntPtr.Zero,
             UiText.Startup.StartupFailureNotice,
@@ -611,8 +617,20 @@ public partial class App : Microsoft.UI.Xaml.Application
         }
         else
         {
-            _shutdownFinished = true;
+            ShutdownServices();
             Exit();
+        }
+    }
+
+    private void FlushLogBounded()
+    {
+        try
+        {
+            _ = _services?.LogWriter.TryFlush(TimeSpan.FromMilliseconds(500));
+        }
+        catch (Exception)
+        {
+            // La ruta de fallo no debe lanzar una segunda excepción.
         }
     }
 
@@ -711,8 +729,15 @@ public partial class App : Microsoft.UI.Xaml.Application
             services.LogWriter.Write(AppLogLevel.Info, AppEventCode.AppStop, UiText.LogMessages.AppStop);
         }
 
-        services.Dispose();
-        _services = null;
+        try
+        {
+            services.Dispose();
+        }
+        finally
+        {
+            _services = null;
+            SingleInstance.ShutdownFallback();
+        }
     }
 
     private enum FirstRunDialogChoice

@@ -182,6 +182,35 @@ public sealed class PaqueteDiagnosticosTests : IDisposable
         Assert.Empty(Directory.GetFiles(Path.Combine(_packagePath, DiagnosticsPackageBuilder.CopiedLogsFolderName)));
     }
 
+    [Fact]
+    public async Task BuildAsync_CorruptConfig_LeavesConfigBytesAndBackupsUntouched()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var configPath = Path.Combine(_dataFolderPath, JsonConfigStore.ConfigFileName);
+        const string corrupt = "{ \"schemaVersion\": 1, \"settings\": ";
+        var originalBytes = Utf8NoBom.GetBytes(corrupt);
+        await File.WriteAllBytesAsync(configPath, originalBytes, ct);
+        var builder = new DiagnosticsPackageBuilder(
+            new DataFolderLocator(_testBase),
+            new DataFolderInitializer(_dataFolderPath),
+            new JsonConfigStore(_dataFolderPath),
+            new FakeWindowsInfo("25H2", "26200"),
+            new RegexSecretRedactor());
+
+        await builder.BuildAsync(_packagePath, ct);
+
+        var summary = await File.ReadAllTextAsync(
+            Path.Combine(_packagePath, DiagnosticsPackageBuilder.SummaryFileName),
+            ct);
+        Assert.Contains(
+            $"Versión de esquema de la configuración: {UPlay.Application.Textos.UiText.DiagnosticsPackage.UnknownSchemaVersion}",
+            summary,
+            StringComparison.Ordinal);
+        Assert.Equal(originalBytes, await File.ReadAllBytesAsync(configPath, ct));
+        Assert.Empty(Directory.GetFiles(_dataFolderPath, "*" + JsonConfigStore.BackupSuffix));
+        Assert.False(File.Exists(Path.Combine(_dataFolderPath, JsonConfigStore.TempFileName)));
+    }
+
     private sealed class FakeWindowsInfo(string displayVersion, string build) : IWindowsInfo
     {
         public string DisplayVersion { get; } = displayVersion;

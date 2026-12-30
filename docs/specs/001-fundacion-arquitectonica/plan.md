@@ -114,6 +114,9 @@ public interface IConfigStore
 {
     Task<ConfigLoadResult> LoadAsync(CancellationToken ct);
     Task SaveAsync(AppConfig config, CancellationToken ct);   // escritura atómica (sección 5.2)
+    // Lectura de solo lectura para diagnósticos: no crea, copia, restaura ni modifica config.json.
+    // Devuelve null si el archivo falta, está dañado o la versión es desconocida.
+    Task<int?> ReadSchemaVersionAsync(CancellationToken ct);
 }
 
 // Carpeta de datos (RF-03)
@@ -182,14 +185,14 @@ public sealed class StartupService
 Dependencias entre componentes:
 
 - `StartupService` usa `IInstanceCoordinator` (primer paso), `IDataFolderLocator`, `IFirstRunStore`, `DataFolderInitializer`, `IConfigStore` e `IAppLog`.
-- `DiagnosticsPackageBuilder` usa `IAppLog` (ruta de registros), `IWindowsInfo`, `IConfigStore` (solo para leer la versión de esquema, nunca el contenido) e `ISecretRedactor`.
+- `DiagnosticsPackageBuilder` usa `IDataFolderLocator`, `IDataFolderInitializer` (consulta sin escritura), `IWindowsInfo`, `IConfigStore` (solo `ReadSchemaVersionAsync`, nunca `LoadAsync` ni el contenido de la configuración) e `ISecretRedactor`.
 - `UnhandledErrorHandler` usa `IAppLog` y `ISecretRedactor`. **No** llama a `IConfigStore`, de modo que una excepción no escribe la configuración (RF-11).
 - Los eventos no son un bus. Son llamadas directas a `IAppLog`.
 
 Concurrencia:
 
 - `LogWriter` recibe entradas por `Channel<T>` (biblioteca incluida en el SDK) y las escribe en un hilo de fondo. El hilo de interfaz solo encola (RNF-02) [R].
-- Las operaciones de configuración y exportación son `async` y se ejecutan fuera del hilo de interfaz.
+- Las operaciones de configuración y exportación son `async` y se ejecutan fuera del hilo de interfaz. La construcción de servicios del host, `StartupService.RunAsync`, las lecturas/escrituras de `JsonConfigStore`, la construcción del paquete y la exportación envuelven su E/S síncrona en `Task.Run` (plan §4, RNF-02).
 
 ---
 
@@ -276,6 +279,8 @@ Esquema versión 1:
 
 Las copias nunca se eliminan automáticamente (E-04, constitución §2 punto 6).
 
+**Lectura para diagnósticos (RF-08, CA-18) [R]:** `IConfigStore.ReadSchemaVersionAsync` es de solo lectura. Si `config.json` falta, es ilegible, está dañado o tiene una versión desconocida, devuelve `null` sin crear la carpeta ni el archivo, sin copia de respaldo, sin restaurar y sin mutar las propiedades desconocidas. `DiagnosticsPackageBuilder` muestra `desconocida` en el resumen en ese caso. Ninguna operación del almacén de configuración ni del registro crea la carpeta de datos o la de registros si faltan (CA-18).
+
 ### 5.3 Registro técnico (`logs\gamehub-NNNNNN.log`)
 
 - Formato de línea (UTF-8, una entrada por línea):
@@ -289,6 +294,8 @@ Las copias nunca se eliminan automáticamente (E-04, constitución §2 punto 6).
 - Los saltos de línea del mensaje y de las excepciones se escapan (`\n` literal) para mantener una entrada por línea.
 - Los mensajes pasan por `ISecretRedactor` antes de escribirse (sección 7).
 - Límites [V en spec, RF-07]: 2 MB por archivo y 5 archivos, 10 MB en total. Los valores de producción son constantes. Solo las pruebas los cambian por inyección de constructor (B-03).
+- Límite por entrada (corrección de auditoría M-02, 2026-12-30): 64 KB en UTF-8 por línea, incluido el prefijo y el salto de línea. Si el mensaje redactado supera el presupuesto, se recorta por límite de carácter UTF-8 y se añade el marcador `[TRUNCADO]`. El formato de línea y el resto de límites no cambian.
+- El registro nunca crea la carpeta de datos ni la de registros: si no existen, el fallo de E/S se conserva en memoria y se avisa en la barra superior (PQ-06, CA-18). `TryFlush(TimeSpan)` permite vaciar la cola con tiempo acotado en rutas terminales.
 - Al crear un archivo nuevo se escribe `LOG_ROTATION` (nivel información) con el archivo anterior y el nuevo.
 
 **Eventos obligatorios (RF-06):**
@@ -301,7 +308,7 @@ Las copias nunca se eliminan automáticamente (E-04, constitución §2 punto 6).
 | `CONFIG_BACKUP` | INFO | Copia de configuración creada |
 | `UNHANDLED_EXCEPTION` | ERROR | Excepción no controlada |
 | `LOG_ROTATION` | INFO | Rotación de registros |
-| `SECOND_INSTANCE` | INFO | Segunda instancia (solo si la carpeta es escribible) |
+| `SECOND_INSTANCE` | INFO | Instancia principal al recibir una activación redirigida de otra instancia; la secundaria no escribe registro |
 | `DIAG_EXPORT` | INFO | Exportación de diagnósticos |
 
 **Fallo de escritura del registro (PQ-06, resuelto el 2026-12-26):** no se escribe ningún evento en disco, porque el disco no es escribible. El escritor no lanza excepciones, conserva el fallo en memoria y la interfaz muestra un aviso en la barra superior (RF-06, sección 8 de la spec).
@@ -322,6 +329,7 @@ GAMEHUB-diagnostico-20261226T101503Z\
 - Ningún archivo del paquete supera el contenido de los registros conservados.
 - `WindowsInfo` lee `DisplayVersion` y `CurrentBuild` de `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` con `OpenSubKey(..., writable: false)`. **Verificado en T-011 (2026-12-29):** un usuario estándar tiene acceso de lectura a todas las claves del registro; la escritura se limita a HKCU (Microsoft Learn, *User Account Control for Game Developers*, https://learn.microsoft.com/en-us/windows/win32/dxtecharts/user-account-control-for-game-developers, actualizada 2025-07-24, consultada 2026-12-29). La lectura no requiere elevación.
 - **Resolución T-011/T-012 (2026-12-29):** `DiagnosticsPackageBuilder` construye el contenido sin registrar `DIAG_EXPORT`; `DiagnosticsExporter` registra el evento una sola vez (nivel INFO, solo el nombre de la carpeta final) cuando el renombrado de `.partial` a la carpeta final termina correctamente. Si el registro falla después, el paquete exportado sigue siendo válido.
+- **Correcciones de auditoría M-04 y M-05 (2026-12-30):** la construcción del paquete y la exportación leen la versión de esquema con `ReadSchemaVersionAsync` sin abrir ni modificar `config.json`, ni crear copias. Si la carpeta de datos no existe, `DiagnosticsExporter` rechaza la exportación con `DataFolderMissingReason` antes de crear staging o `.partial`, y `DiagnosticsPackageBuilder` lanza `DirectoryNotFoundException` sin recrear la carpeta (CA-18).
 
 ---
 
@@ -417,6 +425,7 @@ Límites conocidos (sección 9): la redacción por patrones es heurística. La p
 **Instancia única [R]:**
 
 - Mutex nombrado: `Local\UPlay.GameHub.<hash SHA-256 del SID de la cuenta>`. El hash evita exponer el SID en el nombre. **H-06 verificada en T-010 (2026-12-26)** con la documentación oficial de Microsoft: cada sesión de Windows tiene su propio espacio de nombres de objetos de núcleo; el prefijo `Local\` limita el mutex a la sesión (https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces). Se mantiene `Local\`: una sesión RDP podría tener su propia instancia (R-09).
+- **Respaldo del host si la API de Windows App SDK falla (corrección M-06, 2026-12-30):** `FallbackInstanceGuard` usa `MutexInstanceCoordinator` y un evento con nombre por SID. La segunda instancia señala el evento y termina antes de crear servicios o ventana; la principal recibe la activación, restaura y enfoca la ventana y registra `SECOND_INSTANCE` una vez. La redirección de activación de WinAppSDK espera con tiempo máximo (5 s) y no cierra el identificador del evento mientras la tarea de redirección siga en curso (M-07).
 
 ---
 
@@ -463,6 +472,7 @@ Equipo de prueba: Windows 11 26H2 (build 26300.10251 x64), .NET SDK 10.0.405 y `
 - **T-018 (H-01, H-02, H-03; CA-01/CA-16 en el host):** al ejecutar `UPlay.App.exe` se crearon `config.json`, `logs\gamehub-000001.log` y `tmp\` directamente en `%LOCALAPPDATA%\GAME HUB`. La ruta devuelta por `Environment.GetFolderPath(LocalApplicationData)` fue la ruta real y no apareció ninguna carpeta `Packages\...` de GAME HUB. `HKCU\Software\GAME HUB` recibió `FirstRunUtc` y `LastKnownPath`, que se leyeron en esa misma clave. No se creó ninguna ruta de datos fuera de `%LOCALAPPDATA%\GAME HUB`.
 - **T-019 (H-04; RF-10, CA-07 parcial):** el registro mostró `APP_START` con `GAME HUB 0.1.0` y, tras cerrar la ventana, `APP_STOP`. Una segunda ejecución terminó con código 0 sin abrir ventana y el registro de la primera instancia recibió `SECOND_INSTANCE`; con la primera ventana minimizada, la segunda instancia la restauró y la puso en primer plano. El evento `SECOND_INSTANCE` lo escribe la instancia principal al recibir la activación redirigida, para no compartir el archivo de registro abierto con la segunda instancia. El estado oculto/bandeja queda pendiente de PQ-07.
 - **Pendiente de verificación manual (T-022/C-06 y Mh de T-019, T-020 y T-021):** aviso visual de error con dos opciones, diálogo de carpeta ausente, página Configuración en la interfaz, siete secciones visibles, revisión manual del idioma, CA-10 y CA-14 con red desactivada, CA-13, CA-17 (sujeta a PQ-09) y RNF-02.
+- **Actualización 2026-12-30 (correcciones de auditoría M-01 a M-08):** la auditoría independiente no encontró hallazgos críticos ni altos y señaló 8 medios y 18 bajos. Se aplicaron los 8 medios y el tiempo máximo en la coordinación del mutex (B-01). Build con 0 errores y 0 advertencias; 54/54 pruebas en `UPlay.Application.Tests`, 132/132 en `UPlay.Infrastructure.Tests` y 55/55 en `UPlay.App.Tests` (241 en total). No cambia el estado de verificación manual de C-06.
 
 ---
 
@@ -527,7 +537,7 @@ La spec pasa a **Verificada** (con confirmación del usuario) solo si:
 6. Las dependencias de paquetes están fijadas en `Directory.Packages.props` con las versiones del plan. Cualquier cambio exige confirmación.
 7. Sin telemetría, sin red y sin secretos en registros ni en paquetes, según la prueba A y las capturas manuales.
 
-**Estado de verificación (2026-12-29):** las pruebas automatizadas de T-001 a T-021 están en verde (51 + 118 + 52 = 221) y la verificación del host de T-018 y de parte de T-019 consta en §8.3. **La spec aún no puede pasar a Verificada:** faltan las pruebas manuales y mediciones de C-06 (T-022), H-02 no se probó en modo empaquetado (fuera de alcance por PQ-01) y las preguntas PQ-03, PQ-05, PQ-07, PQ-08 y PQ-09 siguen pendientes.
+**Estado de verificación (actualizado el 2026-12-30):** las pruebas automatizadas de T-001 a T-021 están en verde (54 + 132 + 55 = 241, incluidas las correcciones de auditoría) y la verificación del host de T-018 y de parte de T-019 consta en §8.3. **La spec aún no puede pasar a Verificada:** faltan las pruebas manuales y mediciones de C-06 (T-022), H-02 no se probó en modo empaquetado (fuera de alcance por PQ-01) y las preguntas PQ-03, PQ-05, PQ-07, PQ-08 y PQ-09 siguen pendientes.
 
 ---
 

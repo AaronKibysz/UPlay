@@ -34,7 +34,8 @@ public sealed class EscaneoTextosTests
         "ole32.dll",
         "MessageBoxW",
         "CreateEventW",
-        "UPlay.GameHub.Main"
+        "UPlay.GameHub.Main",
+        @"Local\UPlay.GameHub.Activate."
     ];
 
     [Fact]

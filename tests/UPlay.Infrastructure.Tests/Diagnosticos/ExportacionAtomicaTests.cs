@@ -181,6 +181,44 @@ public sealed class ExportacionAtomicaTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportAsync_MissingDataFolder_IsRejectedWithoutRecreatingItOrWritingDestination()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Directory.Delete(_dataFolderPath, recursive: true);
+        Assert.False(Directory.Exists(_dataFolderPath));
+        var log = new RecordingAppLog();
+        var exporter = CreateExporter(log, new DiagnosticsFileOperations());
+
+        var result = await exporter.ExportAsync(_destinationPath, ct);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.PackagePath);
+        Assert.Equal(DiagnosticsExporter.DataFolderMissingReason, result.FailureReason);
+        Assert.False(Directory.Exists(_dataFolderPath));
+        Assert.Empty(Directory.GetFileSystemEntries(_destinationPath));
+        Assert.Empty(log.Entries);
+    }
+
+    [Fact]
+    public async Task ExportAsync_CorruptConfig_DoesNotModifyConfigFile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var configPath = Path.Combine(_dataFolderPath, JsonConfigStore.ConfigFileName);
+        const string corrupt = "{ \"schemaVersion\": 1, \"settings\": ";
+        var originalBytes = Utf8NoBom.GetBytes(corrupt);
+        await File.WriteAllBytesAsync(configPath, originalBytes, ct);
+        var log = new RecordingAppLog();
+        var exporter = CreateExporter(log, new DiagnosticsFileOperations());
+
+        var result = await exporter.ExportAsync(_destinationPath, ct);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(originalBytes, await File.ReadAllBytesAsync(configPath, ct));
+        Assert.Empty(Directory.GetFiles(_dataFolderPath, "*" + JsonConfigStore.BackupSuffix));
+        Assert.False(File.Exists(Path.Combine(_dataFolderPath, JsonConfigStore.TempFileName)));
+    }
+
+    [Fact]
     public async Task ExportAsync_DestinationWithoutWritePermission_IsRejectedWithoutLeavingStaging()
     {
         var ct = TestContext.Current.CancellationToken;

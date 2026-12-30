@@ -18,14 +18,17 @@ public sealed class LogWriter : IAppLog, IAsyncDisposable, IDisposable
 {
     public const string LogsFolderName = "logs";
     public const string ActiveFileName = "gamehub-000001.log";
+    public const string TruncationMarker = "[TRUNCADO]";
 
     private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
 
     private static readonly int NewLineByteCount = Encoding.UTF8.GetByteCount(Environment.NewLine);
+    private static readonly int TruncationMarkerByteCount = Encoding.UTF8.GetByteCount(TruncationMarker);
 
     private readonly Channel<QueueItem> _channel;
     private readonly ISecretRedactor _redactor;
     private readonly LogFileSet _fileSet;
+    private readonly LogLimits _limits;
     private readonly Task _backgroundTask;
     private StreamWriter? _writer;
     private long _nextSeq;
@@ -45,6 +48,7 @@ public sealed class LogWriter : IAppLog, IAsyncDisposable, IDisposable
 
         LogsDirectory = logsDirectory;
         _fileSet = new LogFileSet(logsDirectory, limits);
+        _limits = limits;
         _redactor = redactor;
         _channel = Channel.CreateUnbounded<QueueItem>(new UnboundedChannelOptions
         {
@@ -102,6 +106,28 @@ public sealed class LogWriter : IAppLog, IAsyncDisposable, IDisposable
         }
 
         await completion.Task.ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Synchronously waits a bounded time for queued entries to be written without depending on
+    /// the UI thread. Used on terminal error paths where asynchronous continuations may not run.
+    /// Returns <see langword="true"/> if the queue drained before the timeout.
+    /// </summary>
+    public bool TryFlush(TimeSpan timeout)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return true;
+        }
+
+        try
+        {
+            return FlushAsync().Wait(timeout);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -228,7 +254,9 @@ public sealed class LogWriter : IAppLog, IAsyncDisposable, IDisposable
             return _writer;
         }
 
-        Directory.CreateDirectory(LogsDirectory);
+        // La carpeta de registros no se crea aquí: la carpeta de datos solo la crea el
+        // arranque con decisión del usuario (RF-03, CA-18). Si falta, el fallo de E/S se
+        // registra en memoria y se comunica mediante el aviso de la barra superior.
         var stream = new FileStream(ActiveLogPath, FileMode.Append, FileAccess.Write, FileShare.Read);
         _fileSet.SyncSize(stream.Length);
         _writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
@@ -249,7 +277,49 @@ public sealed class LogWriter : IAppLog, IAsyncDisposable, IDisposable
         var timestamp = DateTimeOffset.UtcNow.ToString(TimestampFormat, CultureInfo.InvariantCulture);
         var level = LevelText(entry.Level);
         var code = CodeText(entry.Code);
-        return $"{seqText}|{timestamp}|{level}|{code}|{escaped}";
+        var prefix = $"{seqText}|{timestamp}|{level}|{code}|";
+        var maxEntryBytes = (int)Math.Min(_limits.MaxEntryBytes, Math.Min(_limits.MaxFileBytes, int.MaxValue));
+        var maxTextBytes = maxEntryBytes - NewLineByteCount - Encoding.UTF8.GetByteCount(prefix);
+        if (maxTextBytes < 0)
+        {
+            maxTextBytes = 0;
+        }
+
+        if (Encoding.UTF8.GetByteCount(escaped) > maxTextBytes)
+        {
+            if (maxTextBytes > TruncationMarkerByteCount)
+            {
+                escaped = TruncateUtf8(escaped, maxTextBytes - TruncationMarkerByteCount) + TruncationMarker;
+            }
+            else
+            {
+                escaped = TruncationMarker;
+            }
+        }
+
+        return prefix + escaped;
+    }
+
+    private static string TruncateUtf8(string value, int maxBytes)
+    {
+        if (maxBytes <= 0)
+        {
+            return string.Empty;
+        }
+
+        if (Encoding.UTF8.GetByteCount(value) <= maxBytes)
+        {
+            return value;
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(value);
+        var length = Math.Min(maxBytes, bytes.Length);
+        while (length > 0 && (bytes[length] & 0xC0) == 0x80)
+        {
+            length--;
+        }
+
+        return Encoding.UTF8.GetString(bytes, 0, length);
     }
 
     private static string EscapeLineBreaks(string text)

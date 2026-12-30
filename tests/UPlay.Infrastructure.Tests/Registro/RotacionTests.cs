@@ -19,9 +19,51 @@ public sealed class RotacionTests
     {
         Assert.Equal(2L * 1024 * 1024, LogLimits.ProductionMaxFileBytes);
         Assert.Equal(5, LogLimits.ProductionMaxFileCount);
+        Assert.Equal(64 * 1024, LogLimits.ProductionMaxEntryBytes);
         Assert.Equal(10L * 1024 * 1024, LogLimits.ProductionTotalMaxBytes);
         Assert.Equal(LogLimits.ProductionMaxFileBytes, LogLimits.Production.MaxFileBytes);
         Assert.Equal(LogLimits.ProductionMaxFileCount, LogLimits.Production.MaxFileCount);
+        Assert.Equal(LogLimits.ProductionMaxEntryBytes, LogLimits.Production.MaxEntryBytes);
+    }
+
+    [Fact]
+    public async Task Write_OversizedEntry_IsTruncatedWithMarkerAndRespectsLimits()
+    {
+        using var temp = new TempLogDirectory();
+        const int maxEntryBytes = 512;
+        var limits = new LogLimits(2 * 1024, 3, maxEntryBytes);
+        await using var writer = new LogWriter(temp.LogsPath, new RegexSecretRedactor(), limits);
+
+        writer.Write(AppLogLevel.Error, AppEventCode.UnhandledException, new string('x', 10_000));
+        await writer.FlushAsync();
+
+        var line = Assert.Single(await SharedLogFileReader.ReadAllLinesAsync(writer.ActiveLogPath));
+        Assert.True(
+            System.Text.Encoding.UTF8.GetByteCount(line) + Environment.NewLine.Length <= maxEntryBytes,
+            $"La línea ocupa {System.Text.Encoding.UTF8.GetByteCount(line)} bytes.");
+        Assert.EndsWith(LogWriter.TruncationMarker, line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Write_OversizedEntryWhenMaxEntryExceedsFileLimit_StillWritesOnce()
+    {
+        using var temp = new TempLogDirectory();
+        var limits = new LogLimits(300, 2, MaxEntryBytes: 1024);
+        await using var writer = new LogWriter(temp.LogsPath, new RegexSecretRedactor(), limits);
+
+        writer.Write(AppLogLevel.Info, AppEventCode.AppStart, new string('y', 1_000));
+        writer.Write(AppLogLevel.Info, AppEventCode.AppStart, "después");
+        await writer.FlushAsync();
+
+        var files = GetLogFiles(temp.LogsPath);
+        Assert.Equal(2, files.Length);
+        foreach (var file in files)
+        {
+            Assert.True(new FileInfo(file).Length <= limits.MaxFileBytes, $"El archivo {file} supera el límite.");
+        }
+
+        var activeLines = await SharedLogFileReader.ReadAllLinesAsync(writer.ActiveLogPath);
+        Assert.Contains(activeLines, line => line.EndsWith("|APP_START|después", StringComparison.Ordinal));
     }
 
     [Fact]

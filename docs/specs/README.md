@@ -15,7 +15,7 @@ Lista derivada del prompt maestro (sección 13, paso 6), sin añadidos por decis
 
 | ID | Carpeta | Contenido | Depende de | Estado |
 |---|---|---|---|---|
-| SPEC-001 | `001-fundacion-arquitectonica` | Arranque, ventana principal de navegación, configuración, registros locales, diagnósticos, instancia única y privacidad base | — | En implementación. Aprobada y plan aprobado (2026-12-26). T-001 a T-021 implementadas (2026-12-29); T-022/C-06 pendiente de verificación manual y de PQ-07, PQ-08 y PQ-09 |
+| SPEC-001 | `001-fundacion-arquitectonica` | Arranque, ventana principal de navegación, configuración, registros locales, diagnósticos, instancia única y privacidad base | — | En implementación. Aprobada y plan aprobado (2026-12-26). T-001 a T-021 implementadas (2026-12-29) y correcciones de auditoría M-01 a M-08 aplicadas (2026-12-30); T-022/C-06 pendiente de verificación manual y de PQ-07, PQ-08 y PQ-09 |
 | SPEC-002 | `002-base-de-datos` | Modelo de datos SQLite, migraciones, transacciones, índices, cifrado de credenciales | 001 | Pendiente |
 | SPEC-003 | `003-biblioteca-universal` | Biblioteca, ediciones, copias, plataformas, instalaciones y estados personales | 002 | Pendiente |
 | SPEC-004 | `004-importacion-deteccion` | Ubicaciones de escaneo y detección de bibliotecas locales | 003 | Pendiente |
