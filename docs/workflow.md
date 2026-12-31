@@ -35,7 +35,22 @@ Si una tarea de nivel A revela impacto de nivel B o C, se detiene, se explica y 
 5. **Validación.** `quality-engineer` según el riesgo (§4).
 6. **Cierre.** `documentation` actualiza solo lo necesario. El Orquestador verifica implementación, pruebas, integración, documentación y estado antes de marcar la tarea como terminada. **Escribir código no basta para terminar una tarea.**
 
-Las aprobaciones de `AGENTS.md` §3 no se omiten en ningún nivel: el usuario aprueba la spec antes del plan y el plan antes de implementar. Para nivel B la spec puede omitir secciones no aplicables y el plan es breve. Un cambio de nivel A sin comportamiento nuevo no requiere spec ni aprobación previa.
+### 3.1 Aprobaciones por nivel
+
+| Nivel | Aprobaciones del usuario | Qué se aprueba |
+|---|---|---|
+| **A** | Ninguna si está dentro del alcance autorizado y no cambia comportamiento, arquitectura ni riesgo. | — |
+| **B** | **Una** antes de implementar. | Un documento único de alcance y plan breve: objetivo, alcance, comportamiento esperado, archivos o módulos, dependencias, riesgos, criterios de aceptación y estrategia de pruebas. |
+| **C** | **Dos**: 1) requisitos (spec); 2) diseño técnico y plan. | Spec, luego plan con tareas. |
+
+Reglas comunes:
+
+- Tras la aprobación de nivel B, `implementer` desarrolla el bloque sin pedir otra aprobación del mismo plan.
+- Si durante la implementación aparece un cambio importante de alcance, una decisión funcional nueva o un riesgo no contemplado, se detiene esa parte y se solicita autorización.
+- Un cambio de comportamiento sobre una spec ya aprobada vuelve a Borrador (§7.1).
+- Una aprobación nombra la acción y su objetivo (`AGENTS.md` §3.3).
+
+**Pendiente de decisión del usuario.** La constitución §22 exige «especificación aprobada y plan técnico aprobado» antes de implementar. La aprobación única de nivel B cumple esa exigencia solo si el usuario la acepta como aprobación de ambos. Hasta que el usuario decida (aceptar esa interpretación o modificar §22, acción que solo puede hacer él), el orquestador presenta el documento de nivel B como «especificación breve y plan breve» en una sola aprobación.
 
 ## 4. Validación proporcional al riesgo
 
@@ -49,9 +64,20 @@ Cada criterio de aceptación queda cubierto por una prueba o por una verificaci�
 
 Hallazgos de `quality-engineer`: **crítico**, **importante**, **menor**, **mejora recomendada** u **observación**. Cada uno con archivo, ubicación, problema y corrección propuesta.
 
+### 4.1 Revisión de specs y planes
+
+El revisor no modifica la spec ni el plan, y no los aprueba. Agrupa los hallazgos en ambigüedades, contradicciones, casos límite no cubiertos y conflictos con la constitución. Cada hallazgo: ubicación, texto original, problema, propuesta y justificación. Distingue conflicto funcional de cuestión de implementación.
+
+| Veredicto | Estado resultante |
+|---|---|
+| Aprobada | En revisión, a la espera del usuario |
+| Aprobada con observaciones menores | En revisión, con observaciones listadas |
+| Requiere correcciones | Borrador |
+| Bloqueada por decisiones pendientes | Bloqueada (registrar en `docs/decisions/README.md`) |
+
 ## 5. Paralelismo
 
-Se paraleliza solo si las tareas son independientes y no comparten archivos ni interfaces sin definir. Nunca dos `implementer` sobre los mismos archivos ni dos `dotnet test` a la vez. Antes de lanzar tareas simultáneas, el Orquestador comprueba dependencias y conflictos. La delegación no se usa en tareas pequeñas.
+Reglas de delegación y paralelismo: `AGENTS.md` §5.1. Nunca dos `dotnet test` a la vez en el mismo repositorio.
 
 ## 6. Agrupación de tareas
 
@@ -89,7 +115,7 @@ Cualquiera → Rechazada                    (decisión del usuario)
 Aprobada / Cerrada → Obsoleta             (reemplazo por nueva spec)
 ```
 
-Un cambio de comportamiento sobre una spec Aprobada o posterior exige volver a Borrador. Nunca se edita en silencio. Prohibido pasar a Aprobada sin aprobación explícita, a En implementación sin plan aprobado, o a Verificada sin evidencia de pruebas.
+En nivel B, el documento único de §3.1 pasa de En revisión a **Aprobada** y **Plan aprobado** con la misma aprobación. Un cambio de comportamiento sobre una spec Aprobada o posterior exige volver a Borrador. Nunca se edita en silencio. Prohibido pasar a Aprobada sin aprobación explícita, a En implementación sin plan aprobado, o a Verificada sin evidencia de pruebas.
 
 ### 7.2 Tarea y bloque
 

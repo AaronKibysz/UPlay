@@ -39,7 +39,7 @@ Sin modificarla. Presenta hallazgos en cuatro bloques:
 3. Casos límite no cubiertos.
 4. Conflictos con la constitución o con decisiones confirmadas.
 
-Para cada hallazgo: ubicación, texto original, problema, propuesta y justificación. Termina con un veredicto de `docs/workflow.md`, sección 5.
+Para cada hallazgo: ubicación, texto original, problema, propuesta y justificación. Termina con un veredicto de `docs/workflow.md`, sección 4.1.
 
 Distingue conflicto funcional de cuestión de implementación. No conviertas una preferencia técnica en requisito funcional.
 
@@ -60,5 +60,5 @@ Distingue conflicto funcional de cuestión de implementación. No conviertas una
 
 - Registrar el estado **Aprobada** en la cabecera de `spec.md`.
 - Actualizar `docs/specs/README.md` y la tabla de `tasks.md` raíz.
-- Actualizar `MEMORY.md` solo si la spec cambia una decisión o un hito (`docs/workflow.md`, sección 7).
+- Actualizar `MEMORY.md` solo si la spec cambia una decisión o un hito (`docs/workflow.md`, sección 10).
 - La spec aprobada es la única fuente autorizada para el plan técnico.

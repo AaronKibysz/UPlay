@@ -13,6 +13,9 @@
     { "action": "shell", "resource": "dotnet test *", "effect": "allow" },
     { "action": "shell", "resource": "dotnet format *", "effect": "allow" },
     { "action": "shell", "resource": "dotnet restore *", "effect": "allow" },
+    { "action": "shell", "resource": "dotnet --version *", "effect": "allow" },
+    { "action": "shell", "resource": "dotnet --info *", "effect": "allow" },
+    { "action": "shell", "resource": "dotnet list *", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
     { "action": "read", "resource": "*.env.example", "effect": "allow" },
@@ -29,7 +32,8 @@
     { "action": "edit", "resource": "*global.json", "effect": "ask" },
     { "action": "edit", "resource": "*nuget.config", "effect": "ask" },
     { "action": "external_directory", "resource": "*", "effect": "ask" },
-    // Subagentes que el agente principal puede lanzar sin confirmación (AGENTS.md §5).
+    // Solo los cuatro roles de AGENTS.md §5. Los agentes integrados (general, explore) quedan fuera.
+    { "action": "subagent", "resource": "*", "effect": "deny" },
     { "action": "subagent", "resource": "researcher", "effect": "allow" },
     { "action": "subagent", "resource": "implementer", "effect": "allow" },
     { "action": "subagent", "resource": "quality-engineer", "effect": "allow" },

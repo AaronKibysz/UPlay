@@ -11,7 +11,7 @@
 
 ## 1. Convenciones
 
-- **Agente responsable:** `implementer` para código y pruebas de cada tarea. `documenter` para documentación. `tester` ejecuta la batería de cada bloque y registra resultados. `code-reviewer` revisa al cierre de bloque (`docs/workflow.md`, sección 6).
+- **Agente responsable:** `implementer` para código y pruebas de cada tarea. `documenter` para documentación. `tester` ejecuta la batería de cada bloque y registra resultados. `code-reviewer` revisa al cierre de bloque. Desde 2026-12-31, equivalen a `documentation` y `quality-engineer` (`docs/workflow.md` §1 y §4); las menciones de esta spec que citan perfiles antiguos son históricas.
 - **Límite de implementadores:** dos implementadores no modifican los mismos archivos a la vez. Las tareas de la fase 2 tienen archivos disjuntos.
 - **Pruebas:** toda prueba se ejecuta y se registra. No se declara una prueba como superada si no se ha ejecutado (`docs/workflow.md`, sección 6).
 - **Cada tarea** termina con el informe de cierre de `docs/workflow.md`, sección 8.
@@ -428,7 +428,7 @@ Estas tareas **no se emiten todavía** porque dependen de decisiones pendientes 
 Reglas para emitir estas tareas:
 
 - No empiezan antes de la decisión del usuario.
-- Cualquier cambio en la ubicación de la carpeta de datos (C-02) vuelve la spec a Borrador (`docs/workflow.md`, sección 3). No se hace en silencio.
+- Cualquier cambio en la ubicación de la carpeta de datos (C-02) vuelve la spec a Borrador (`docs/workflow.md`, sección 7.1). No se hace en silencio.
 
 ---
 

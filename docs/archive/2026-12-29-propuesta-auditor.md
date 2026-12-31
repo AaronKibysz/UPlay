@@ -1,6 +1,6 @@
-# Propuesta de agente de auditoría — GAME HUB
+# Propuesta de agente de auditoría — GAME HUB (histórico)
 
-Estado: **Propuesta pendiente de aprobación del usuario.** No está activa. El perfil final debe ir en `.opencode/agents/auditor.md`, que es un archivo protegido (AGENTS.md §3.1) y solo se crea con confirmación explícita.
+**Estado: histórico.** Propuesta de 2026-12-29 para el antiguo perfil `auditor`, sustituido por `quality-engineer` (`docs/workflow.md` §4). El perfil no está activo. Se conserva por las hipótesis de la sección 5, que siguen sin cerrar en la documentación vigente (ver `MEMORY.md`, riesgos). No usar como fuente de procedimiento.
 
 ## 1. Objetivo
 

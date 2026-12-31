@@ -30,7 +30,7 @@
 | `docs/decisions/README.md` | Decisiones confirmadas, preguntas abiertas y etiquetas |
 | `docs/specs/README.md` | Lista de especificaciones previstas y estado |
 | `docs/specs/001-fundacion-arquitectonica/` | SPEC-001: `spec.md`, `plan.md`, `tasks.md`, `context.md` |
-| `docs/specs/002-base-de-datos/` | SPEC-002: `spec.md`, `plan.md`, `tasks.md` (aprobados), `context.md` (T-001) |
+| `docs/specs/002-base-de-datos/` | SPEC-002: `spec.md`, `plan.md`, `tasks.md` (aprobados), `context.md` |
 
 ## Contexto para agentes
 
@@ -38,8 +38,6 @@
 |---|---|
 | `docs/agent-context/README.md` | Sistema de contexto progresivo |
 | `docs/agent-context/subagent-brief.md` | Plantilla de encargo a subagentes |
-| `docs/agent-context/opencode-proposal.md` | Histórico: propuesta de la configuración anterior (9 perfiles). Sustituida por `opencode.jsonc` y `.opencode/agents/`. Pendiente de retirada |
-| `docs/agent-context/propuesta-agente-revision.md` | Histórico: propuesta del antiguo `auditor`, integrada en `quality-engineer`. Pendiente de retirada |
 | `docs/agent-context/research/` | Informes de investigación técnica |
 
 ## Skills
@@ -49,6 +47,14 @@
 | `skills/spec-generator/SKILL.md` | Procedimiento para redactar y revisar especificaciones |
 | `skills/spec-generator/spec-template.md` | Plantilla de especificación |
 | `skills/spec-generator/technical-plan-template.md` | Plantilla de plan técnico |
+
+## Archivo histórico
+
+No es contexto habitual. Consultar solo para recuperar una decisión o hipótesis concreta.
+
+| Ruta | Propósito |
+|---|---|
+| `docs/archive/2026-12-29-propuesta-auditor.md` | Propuesta del antiguo perfil `auditor` y hipótesis de auditoría sin cerrar |
 
 ## Código
 

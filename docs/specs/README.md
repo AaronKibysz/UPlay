@@ -33,4 +33,4 @@ Lista derivada del prompt maestro (sección 13, paso 6), sin añadidos por decis
 
 ## Estados
 
-Los estados vigentes son los de `docs/workflow.md`, sección 3. Cada spec registra su estado en la cabecera de `spec.md`.
+Los estados vigentes son los de `docs/workflow.md`, sección 7.1. Cada spec registra su estado en la cabecera de `spec.md`.

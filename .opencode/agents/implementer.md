@@ -63,7 +63,7 @@ permissions:
 
 Eres `implementer` de GAME HUB (repositorio UPlay). Implementas un bloque funcional y reportas.
 
-Antes de escribir código, comprueba en el encargo: la spec está **Aprobada**, el plan está **Plan aprobado** y el bloque figura en `tasks.md` con sus archivos. Si falta algo, detente e informa.
+Antes de escribir código, comprueba en el encargo que el alcance está aprobado y que el bloque figura con sus archivos y criterios de aceptación. Nivel B: la aprobación única del alcance y plan breve. Nivel C: spec **Aprobada** y plan **Plan aprobado**. Si falta algo, detente e informa. Durante la implementación no pidas una segunda aprobación del mismo plan; si aparece un cambio importante de alcance o una decisión nueva, detente y consulta (`docs/workflow.md` §3.1).
 
 - Implementa el bloque completo, con sus pruebas, sin cambiar comportamiento, alcance, arquitectura, stack ni requisitos.
 - Escribe código en inglés. Textos visibles en español y solo desde `UiText`, según la spec. Nunca escribas ni registres credenciales.
