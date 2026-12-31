@@ -18,6 +18,26 @@ public sealed class EventosObligatoriosTests
     [InlineData(AppEventCode.LogRotation, AppLogLevel.Info, "INFO", "LOG_ROTATION")]
     [InlineData(AppEventCode.SecondInstance, AppLogLevel.Info, "INFO", "SECOND_INSTANCE")]
     [InlineData(AppEventCode.DiagnosticsExport, AppLogLevel.Info, "INFO", "DIAG_EXPORT")]
+    [InlineData(AppEventCode.DatabaseCreated, AppLogLevel.Info, "INFO", "DATABASE_CREATED")]
+    [InlineData(AppEventCode.DatabaseOpened, AppLogLevel.Info, "INFO", "DATABASE_OPENED")]
+    [InlineData(AppEventCode.DatabaseOpenedReadOnly, AppLogLevel.Info, "INFO", "DATABASE_OPENED_READONLY")]
+    [InlineData(AppEventCode.DatabaseMigrationStarted, AppLogLevel.Info, "INFO", "DATABASE_MIGRATION_STARTED")]
+    [InlineData(AppEventCode.DatabaseMigrationCompleted, AppLogLevel.Info, "INFO", "DATABASE_MIGRATION_COMPLETED")]
+    [InlineData(AppEventCode.DatabaseMigrationFailed, AppLogLevel.Error, "ERROR", "DATABASE_MIGRATION_FAILED")]
+    [InlineData(AppEventCode.DatabaseBackupFailed, AppLogLevel.Error, "ERROR", "DATABASE_BACKUP_FAILED")]
+    [InlineData(AppEventCode.DatabaseBackupCreated, AppLogLevel.Info, "INFO", "DATABASE_BACKUP_CREATED")]
+    [InlineData(AppEventCode.DatabaseOpenFailed, AppLogLevel.Error, "ERROR", "DATABASE_OPEN_FAILED")]
+    [InlineData(AppEventCode.DatabaseCorrupt, AppLogLevel.Error, "ERROR", "DATABASE_CORRUPT")]
+    [InlineData(AppEventCode.DatabaseFutureVersion, AppLogLevel.Warning, "WARN", "DATABASE_FUTURE_VERSION")]
+    [InlineData(AppEventCode.DatabaseLocked, AppLogLevel.Warning, "WARN", "DATABASE_LOCKED")]
+    [InlineData(AppEventCode.DatabaseLockTimeout, AppLogLevel.Warning, "WARN", "DATABASE_LOCK_TIMEOUT")]
+    [InlineData(AppEventCode.DatabaseIntegrityFailure, AppLogLevel.Error, "ERROR", "DATABASE_INTEGRITY_FAILURE")]
+    [InlineData(AppEventCode.DatabaseDamagedPreserved, AppLogLevel.Warning, "WARN", "DATABASE_DAMAGED_PRESERVED")]
+    [InlineData(AppEventCode.DatabaseRecoveryStarted, AppLogLevel.Info, "INFO", "DATABASE_RECOVERY_STARTED")]
+    [InlineData(AppEventCode.DatabaseRecoveryCompleted, AppLogLevel.Info, "INFO", "DATABASE_RECOVERY_COMPLETED")]
+    [InlineData(AppEventCode.DatabaseRecoveryFailed, AppLogLevel.Error, "ERROR", "DATABASE_RECOVERY_FAILED")]
+    [InlineData(AppEventCode.DatabaseWriteFailed, AppLogLevel.Error, "ERROR", "DATABASE_WRITE_FAILED")]
+    [InlineData(AppEventCode.CredentialUnreadable, AppLogLevel.Warning, "WARN", "CREDENTIAL_UNREADABLE")]
     public async Task Write_RequiredEvent_WritesLevelUtcAndSequence(
         AppEventCode code,
         AppLogLevel level,
@@ -52,11 +72,12 @@ public sealed class EventosObligatoriosTests
     }
 
     [Fact]
-    public void AppEventCode_HasEightCodesAndNoLogWriteFailure()
+    public void AppEventCode_HasExpectedCodesAndNoLogWriteFailure()
     {
         var names = Enum.GetNames<AppEventCode>();
 
-        Assert.Equal(8, names.Length);
+        Assert.Equal(28, names.Length);
+        Assert.Equal(28, names.Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain("LogWriteFailure", names);
     }
 

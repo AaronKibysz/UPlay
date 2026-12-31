@@ -1,3 +1,4 @@
+using UPlay.Application.BaseDatos;
 using UPlay.Application.Configuracion;
 
 namespace UPlay.Application.Arranque;
@@ -6,7 +7,14 @@ namespace UPlay.Application.Arranque;
 public abstract record StartupOutcome;
 
 /// <summary>Arranque correcto: la carpeta existe, la configuración se cargó y se registró <c>APP_START</c>.</summary>
-public sealed record StartupReady(AppConfig Config, ConfigLoadResult LoadResult) : StartupOutcome;
+public sealed record StartupReady(AppConfig Config, ConfigLoadResult LoadResult) : StartupOutcome
+{
+    /// <summary>Información de la base de datos abierta, si el arranque la preparó.</summary>
+    public DatabaseSessionInfo? Database { get; init; }
+
+    /// <summary>Sesión abierta de la base de datos en modo lectura/escritura.</summary>
+    public IDatabaseSession? DatabaseSession { get; init; }
+}
 
 /// <summary>
 /// La carpeta de datos falta y hay constancia (o no se puede leer): no se crea nada hasta que el
@@ -17,7 +25,26 @@ public sealed record StartupReady(AppConfig Config, ConfigLoadResult LoadResult)
 public sealed record StartupNeedsUserDecision(string LastKnownPath, DateTimeOffset FirstRunUtc) : StartupOutcome;
 
 /// <summary>La carpeta de datos no se puede crear o escribir: la aplicación sigue en modo de solo lectura (spec §8).</summary>
-public sealed record StartupReadOnly(string Reason) : StartupOutcome;
+public sealed record StartupReadOnly(string Reason) : StartupOutcome
+{
+    /// <summary>Información de la base de datos abierta en solo lectura, si existe y es legible.</summary>
+    public DatabaseSessionInfo? Database { get; init; }
+
+    /// <summary>Sesión abierta de la base de datos en modo solo lectura.</summary>
+    public IDatabaseSession? DatabaseSession { get; init; }
+}
+
+/// <summary>
+/// La base de datos no se puede abrir y requiere una acción confirmada por el usuario: restaurar
+/// una copia válida o crear una base nueva preservando antes el archivo dañado (RF-08).
+/// </summary>
+public sealed record StartupDatabaseNeedsRecovery(DatabaseRecoveryOffer Offer) : StartupOutcome;
+
+/// <summary>
+/// La base de datos no se puede abrir en este momento (versión futura, fallo de copia o migración,
+/// bloqueo, permisos). No se abre la ventana principal.
+/// </summary>
+public sealed record StartupDatabaseBlocked(DatabaseProblem Problem, bool CanRetry) : StartupOutcome;
 
 /// <summary>Ya hay una primera instancia; esta termina sin escribir datos de usuario (RF-10, CU-04).</summary>
 public sealed record StartupSecondInstance() : StartupOutcome;

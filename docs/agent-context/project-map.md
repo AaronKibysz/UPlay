@@ -6,14 +6,14 @@
 
 | Ruta | Propósito | Protegido |
 |---|---|---|
-| `README.md` | Descripción, estado y enlaces | No |
+| `README.md` | Descripción del proyecto | No |
 | `AGENTS.md` | Reglas operativas, política de permisos y entrada para agentes | **Sí** |
 | `MEMORY.md` | Memoria persistente: decisiones, estado, pendientes | No |
 | `tasks.md` | Seguimiento macro de hitos | No |
 | `docs/constitution.md` | Principios innegociables | **Sí** |
 | `docs/workflow.md` | Proceso SDD, niveles, estados y aprobaciones | No |
 | `opencode.jsonc` | Configuración de OpenCode: permisos, políticas y agentes | **Sí** |
-| `.opencode/agents/*.md` | Perfiles de los 8 subagentes | **Sí** |
+| `.opencode/agents/*.md` | Perfiles de los 9 subagentes | **Sí** |
 
 ## Producto y arquitectura
 
@@ -30,6 +30,7 @@
 | `docs/decisions/README.md` | Decisiones confirmadas, preguntas abiertas y etiquetas |
 | `docs/specs/README.md` | Lista de especificaciones previstas y estado |
 | `docs/specs/001-fundacion-arquitectonica/` | SPEC-001: `spec.md`, `plan.md`, `tasks.md`, `context.md` |
+| `docs/specs/002-base-de-datos/` | SPEC-002: `spec.md`, `plan.md`, `tasks.md` (aprobados), `context.md` (T-001) |
 
 ## Contexto para agentes
 
@@ -65,4 +66,4 @@ Comandos verificados (2026-12-29): `dotnet build UPlay.sln`, `dotnet test --proj
 
 ## Áreas previstas
 
-Definidas por la arquitectura (`docs/architecture.md`). Existen los proyectos de Aplicación, Infraestructura y host de Interfaz (`UPlay.App`) de SPEC-001; Dominio (`UPlay.Domain`), las plataformas y los módulos de producto (Biblioteca, Descargas, Seguimiento, Recomendaciones, Respaldos de partidas, Notificaciones, Segundo plano) aún no tienen código. No hay contextos de área en `docs/agent-context/areas/`; el contexto vigente es el de SPEC-001 (`docs/specs/001-fundacion-arquitectonica/context.md`).
+Definidas por la arquitectura (`docs/architecture.md`). Existen los proyectos de Aplicación, Infraestructura y host de Interfaz (`UPlay.App`) de SPEC-001; en SPEC-002 (en curso) hay contratos en `src/UPlay.Application/BaseDatos/` y `Credenciales/`, y en `src/UPlay.Infrastructure/BaseDatos/` el modelo v1 vacío, las convenciones, las constantes, la fábrica SQLite, las operaciones de archivo y el traductor de errores (`Credenciales/` de Infrastructure aún no existe). Dominio (`UPlay.Domain`), las plataformas y los módulos de producto (Biblioteca, Descargas, Seguimiento, Recomendaciones, Respaldos de partidas, Notificaciones, Segundo plano) aún no tienen código. No hay contextos de área en `docs/agent-context/areas/`; el contexto vigente es el de SPEC-001 (`docs/specs/001-fundacion-arquitectonica/context.md`).

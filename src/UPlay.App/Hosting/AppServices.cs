@@ -1,4 +1,5 @@
 using UPlay.Application.Arranque;
+using UPlay.Application.BaseDatos;
 using UPlay.Application.Diagnosticos;
 using UPlay.Application.Errores;
 using UPlay.Application.Puertos;
@@ -78,6 +79,7 @@ public sealed class AppServices : IDisposable
             dataFolderInitializer,
             new RegistryFirstRunStore(),
             configStore,
+            new PendingDatabaseBootstrapper(),
             logWriter);
         var unhandledErrorHandler = new UnhandledErrorHandler(logWriter, secretRedactor);
 
@@ -102,5 +104,48 @@ public sealed class AppServices : IDisposable
         {
             InstanceCoordinator.Dispose();
         }
+    }
+
+    // Composición temporal mientras se implementa SPEC-002 (se sustituye en T-031 por el
+    // bootstrapper real); mantiene el arranque de SPEC-001 sin tocar la base de datos.
+    private sealed class PendingDatabaseBootstrapper : IDatabaseBootstrapper
+    {
+        public Task<DatabaseOpenResult> PrepareAsync(
+            UPlay.Application.Puertos.DataFolderStatus folderStatus,
+            CancellationToken ct)
+        {
+            if (!folderStatus.Exists || !folderStatus.IsWritable)
+            {
+                return Task.FromResult<DatabaseOpenResult>(
+                    new DatabaseBlocked(DatabaseProblem.FolderNotWritable, CanRetry: false));
+            }
+
+            return Task.FromResult<DatabaseOpenResult>(
+                new DatabaseOpened(
+                    new DatabaseSessionInfo(DatabaseAccessMode.ReadWrite, 0, CreatedNew: false),
+                    new PendingDatabaseSession()));
+        }
+    }
+
+    private sealed class PendingDatabaseSession : IDatabaseSession
+    {
+        public DatabaseSessionInfo Info { get; } = new(DatabaseAccessMode.ReadWrite, 0, CreatedNew: false);
+
+        public bool WritesAllowed => false;
+
+        public DatabaseProblem Health => DatabaseProblem.None;
+
+        public event Action<DatabaseIntegrityFailure>? IntegrityFailureDetected
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<IDatabaseWriteScope> AcquireWriteAsync(CancellationToken ct) =>
+            Task.FromException<IDatabaseWriteScope>(new NotSupportedException());
+
+        public Task<bool> VerifyIntegrityAsync(CancellationToken ct) => Task.FromResult(true);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

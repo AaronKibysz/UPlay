@@ -34,7 +34,7 @@ Reglas:
 
 - Domain no depende de nada de infraestructura ni de la interfaz.
 - La interfaz no accede directamente a SQLite ni al sistema de archivos.
-- Ningún módulo de plataforma accede a la base de datos de otro módulo.
+- Ningún módulo de plataforma accede directamente a los datos de otro módulo: cada uno gestiona los suyos sobre la base de datos local única; el aislamiento entre módulos es lógico (SPEC-002).
 - Un proyecto se crea solo cuando su spec lo requiere. No se crean proyectos vacíos.
 
 ## 3. Puntos de extensión
@@ -49,7 +49,7 @@ Reglas:
 - La identidad del juego es independiente de sus copias, plataformas e instalaciones.
 - Las estadísticas externas de plataformas se guardan separadas de las sesiones locales, con su procedencia.
 - Las imágenes se guardan como archivos locales en caché.
-- Diseño del esquema detallado en la especificación 002.
+- SPEC-002 fija las reglas comunes de persistencia, migraciones, integridad y protección de credenciales. El esquema detallado de cada módulo se define en su especificación.
 
 ## 5. Procesos y seguridad
 

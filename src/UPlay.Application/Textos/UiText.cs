@@ -56,6 +56,99 @@ public static class UiText
         public const string UnsupportedWindows = "GAME HUB requiere Windows 11 25H2 (compilación 26200) o posterior.";
     }
 
+    /// <summary>
+    /// Textos visibles de la base de datos local (SPEC-002, plan.md §4.6): carga, errores
+    /// bloqueantes, confirmaciones y avisos. Las acciones Reintentar, Cerrar y Continuar en modo
+    /// de solo lectura reutilizan <see cref="Startup.Retry"/>, <see cref="Common.Close"/> y
+    /// <see cref="Startup.ContinueReadOnly"/> para no duplicar textos en <see cref="All"/>.
+    /// </summary>
+    public static class BaseDatos
+    {
+        public const string PreparingDatabase = "Preparando la base de datos…";
+        public const string OpeningDatabase = "Abriendo la base de datos…";
+        public const string MigratingDatabase = "Actualizando la base de datos…";
+        public const string RestoringDatabase = "Restaurando la base de datos…";
+        public const string LoadingSlowNotice = "La preparación de la base de datos está tardando más de lo esperado.";
+
+        public const string FutureVersionTitle = "La base de datos pertenece a una versión más reciente";
+        public const string FutureVersionMessage = "La base de datos de GAME HUB se creó con una versión más reciente de la aplicación. No se ha modificado. Actualiza GAME HUB para abrirla.";
+        public const string BackupFailedTitle = "No se pudo crear la copia de seguridad";
+        public const string BackupFailedMessage = "No se pudo crear la copia previa a la actualización de la base de datos. La base de datos no se ha modificado. Puedes reintentar o cerrar.";
+        public const string MigrationFailedTitle = "No se pudo actualizar la base de datos";
+        public const string MigrationFailedMessage = "La actualización de la base de datos no se completó y se revirtió. La base de datos y la copia previa se conservan. Puedes reintentar o cerrar.";
+        public const string CorruptTitle = "La base de datos está dañada";
+        public const string CorruptMessage = "La base de datos de GAME HUB está dañada o tiene un formato no reconocido. No se ha modificado.";
+        public const string LockedTitle = "La base de datos está ocupada";
+        public const string LockedMessage = "Otro proceso está usando la base de datos de GAME HUB. Espera un momento y vuelve a intentarlo.";
+        public const string AccessDeniedTitle = "No se puede acceder a la base de datos";
+        public const string AccessDeniedMessage = "No hay permisos suficientes para leer o escribir la base de datos de GAME HUB. No se ha modificado.";
+        public const string WriteFailedTitle = "No se pudo escribir en la base de datos";
+        public const string WriteFailedMessage = "No se pudo guardar el cambio en la base de datos por falta de espacio, permisos o un error de disco. No se ha aplicado ningún cambio parcial.";
+        public const string MigrationRequiresWriteTitle = "Hace falta escribir para actualizar la base de datos";
+        public const string MigrationRequiresWriteMessage = "La base de datos necesita una actualización que requiere escritura, pero la carpeta de datos es de solo lectura. No se puede abrir sin actualizarla. Puedes reintentar o cerrar.";
+        public const string RestoreFailedTitle = "No se pudo restaurar la base de datos";
+        public const string RestoreFailedMessage = "No se pudo completar la recuperación de la base de datos. Los archivos y las copias se conservan. Puedes reintentar o cerrar.";
+
+        public const string RestoreBackup = "Restaurar copia";
+        public const string CreateNewDatabase = "Crear base nueva";
+
+        public const string RestoreBackupTitle = "Restaurar copia de seguridad";
+        public const string RestoreBackupConfirmFormat = "Se restaurará la copia de seguridad válida más reciente, con una antigüedad de {0}. Se reemplazarán los datos actuales de la base de datos y se perderán los cambios posteriores a esa copia. El archivo dañado se conservará antes de restaurar. ¿Quieres continuar?";
+        public const string RestoreMissingBackupConfirmFormat = "Se restaurará la copia de seguridad válida más reciente, con una antigüedad de {0}. Cualquier cambio posterior a esa copia se perderá. ¿Quieres continuar?";
+        public const string CreateNewDatabaseTitle = "Crear una base de datos nueva";
+        public const string CreateNewDatabaseConfirm = "Se creará una base de datos nueva vacía y se reemplazarán los datos actuales. Se perderán todos los datos actuales de GAME HUB. El archivo dañado se conservará antes de crear la base nueva. ¿Quieres continuar?";
+        public const string CreateNewDatabaseMissingConfirm = "Se creará una base de datos nueva vacía. No existe ninguna copia de seguridad válida que restaurar. ¿Quieres continuar?";
+        public const string BackupAgeDaysHoursFormat = "{0} días y {1} horas";
+        public const string BackupAgeHoursMinutesFormat = "{0} horas y {1} minutos";
+        public const string BackupAgeMinutesFormat = "{0} minutos";
+        public const string BackupAgeLessThanMinute = "menos de un minuto";
+
+        public const string ReadOnlyBanner = "La base de datos está abierta en modo de solo lectura. Los cambios no se guardarán.";
+        public const string IntegrityFailureTitle = "La base de datos ha dejado de ser fiable";
+        public const string IntegrityFailureMessage = "Se ha detectado un problema de integridad en la base de datos. Las escrituras se han detenido para proteger los datos. Puedes restaurar una copia de seguridad o crear una base nueva.";
+        public const string BackupRestoredNotice = "Se ha restaurado la copia de seguridad correctamente.";
+        public const string NewDatabaseCreatedNotice = "Se ha creado una base de datos nueva vacía.";
+        public const string CredentialNotConfigured = "No hay ninguna credencial configurada para esta plataforma. Introduce la clave o el token para continuar.";
+        public const string CredentialUnreadable = "No se pudo leer la credencial guardada. Vuelve a introducir la clave o el token.";
+
+        /// <summary>Formatea la antigüedad de una copia en días, horas y minutos, sin unidades vacías.</summary>
+        public static string FormatBackupAge(TimeSpan age)
+        {
+            if (age < TimeSpan.Zero)
+            {
+                age = TimeSpan.Zero;
+            }
+
+            if (age.TotalMinutes < 1)
+            {
+                return BackupAgeLessThanMinute;
+            }
+
+            if (age.TotalHours < 1)
+            {
+                return string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    BackupAgeMinutesFormat,
+                    (int)age.TotalMinutes);
+            }
+
+            if (age.TotalDays < 1)
+            {
+                return string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    BackupAgeHoursMinutesFormat,
+                    (int)age.TotalHours,
+                    age.Minutes);
+            }
+
+            return string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                BackupAgeDaysHoursFormat,
+                (int)age.TotalDays,
+                age.Hours);
+        }
+    }
+
     /// <summary>Textos explicativos de las secciones con marcador (RF-02, CU-01).</summary>
     public static class Placeholders
     {
@@ -184,6 +277,49 @@ public static class UiText
         new(Key(nameof(Startup), nameof(Startup.IncompleteBanner)), Startup.IncompleteBanner),
         new(Key(nameof(Startup), nameof(Startup.ParentFolderOpened)), Startup.ParentFolderOpened),
         new(Key(nameof(Startup), nameof(Startup.UnsupportedWindows)), Startup.UnsupportedWindows),
+
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.PreparingDatabase)), BaseDatos.PreparingDatabase),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.OpeningDatabase)), BaseDatos.OpeningDatabase),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.MigratingDatabase)), BaseDatos.MigratingDatabase),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoringDatabase)), BaseDatos.RestoringDatabase),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.LoadingSlowNotice)), BaseDatos.LoadingSlowNotice),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.FutureVersionTitle)), BaseDatos.FutureVersionTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.FutureVersionMessage)), BaseDatos.FutureVersionMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupFailedTitle)), BaseDatos.BackupFailedTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupFailedMessage)), BaseDatos.BackupFailedMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.MigrationFailedTitle)), BaseDatos.MigrationFailedTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.MigrationFailedMessage)), BaseDatos.MigrationFailedMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CorruptTitle)), BaseDatos.CorruptTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CorruptMessage)), BaseDatos.CorruptMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.LockedTitle)), BaseDatos.LockedTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.LockedMessage)), BaseDatos.LockedMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.AccessDeniedTitle)), BaseDatos.AccessDeniedTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.AccessDeniedMessage)), BaseDatos.AccessDeniedMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.WriteFailedTitle)), BaseDatos.WriteFailedTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.WriteFailedMessage)), BaseDatos.WriteFailedMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.MigrationRequiresWriteTitle)), BaseDatos.MigrationRequiresWriteTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.MigrationRequiresWriteMessage)), BaseDatos.MigrationRequiresWriteMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoreFailedTitle)), BaseDatos.RestoreFailedTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoreFailedMessage)), BaseDatos.RestoreFailedMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoreBackup)), BaseDatos.RestoreBackup),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CreateNewDatabase)), BaseDatos.CreateNewDatabase),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoreBackupTitle)), BaseDatos.RestoreBackupTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoreBackupConfirmFormat)), BaseDatos.RestoreBackupConfirmFormat),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.RestoreMissingBackupConfirmFormat)), BaseDatos.RestoreMissingBackupConfirmFormat),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CreateNewDatabaseTitle)), BaseDatos.CreateNewDatabaseTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CreateNewDatabaseConfirm)), BaseDatos.CreateNewDatabaseConfirm),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CreateNewDatabaseMissingConfirm)), BaseDatos.CreateNewDatabaseMissingConfirm),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupAgeDaysHoursFormat)), BaseDatos.BackupAgeDaysHoursFormat),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupAgeHoursMinutesFormat)), BaseDatos.BackupAgeHoursMinutesFormat),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupAgeMinutesFormat)), BaseDatos.BackupAgeMinutesFormat),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupAgeLessThanMinute)), BaseDatos.BackupAgeLessThanMinute),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.ReadOnlyBanner)), BaseDatos.ReadOnlyBanner),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.IntegrityFailureTitle)), BaseDatos.IntegrityFailureTitle),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.IntegrityFailureMessage)), BaseDatos.IntegrityFailureMessage),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.BackupRestoredNotice)), BaseDatos.BackupRestoredNotice),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.NewDatabaseCreatedNotice)), BaseDatos.NewDatabaseCreatedNotice),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CredentialNotConfigured)), BaseDatos.CredentialNotConfigured),
+        new(Key(nameof(BaseDatos), nameof(BaseDatos.CredentialUnreadable)), BaseDatos.CredentialUnreadable),
 
         new(Key(nameof(Placeholders), nameof(Placeholders.Home)), Placeholders.Home),
         new(Key(nameof(Placeholders), nameof(Placeholders.Library)), Placeholders.Library),

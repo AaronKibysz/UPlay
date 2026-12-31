@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.Win32;
 using UPlay.Application;
 using UPlay.Application.Arranque;
+using UPlay.Application.BaseDatos;
 using UPlay.Application.Configuracion;
 using UPlay.Application.Puertos;
 using UPlay.Infrastructure.Configuracion;
@@ -171,6 +172,7 @@ public sealed class StartupServiceIntegracionTests : IDisposable
             initializer,
             new RegistryFirstRunStore(_registrySubKeyPath),
             configStore,
+            new PassThroughDatabaseBootstrapper(),
             log);
 
         var outcome = await service.RunAsync(ct);
@@ -202,6 +204,7 @@ public sealed class StartupServiceIntegracionTests : IDisposable
             new DataFolderInitializer(_dataFolderPath),
             new RegistryFirstRunStore(_registrySubKeyPath),
             new JsonConfigStore(_dataFolderPath),
+            new PassThroughDatabaseBootstrapper(),
             log);
 
         var outcome = await service.RunAsync(ct);
@@ -236,8 +239,42 @@ public sealed class StartupServiceIntegracionTests : IDisposable
             initializer,
             firstRunStore,
             configStore,
+            new PassThroughDatabaseBootstrapper(),
             log);
 
         return (service, log, configStore, firstRunStore, initializer);
+    }
+
+    private sealed class PassThroughDatabaseBootstrapper : IDatabaseBootstrapper
+    {
+        public Task<DatabaseOpenResult> PrepareAsync(DataFolderStatus folderStatus, CancellationToken ct) =>
+            Task.FromResult<DatabaseOpenResult>(
+                folderStatus.Exists && folderStatus.IsWritable
+                    ? new DatabaseOpened(
+                        new DatabaseSessionInfo(DatabaseAccessMode.ReadWrite, 0, CreatedNew: false),
+                        new PassThroughSession())
+                    : new DatabaseBlocked(DatabaseProblem.FolderNotWritable, CanRetry: false));
+    }
+
+    private sealed class PassThroughSession : IDatabaseSession
+    {
+        public DatabaseSessionInfo Info { get; } = new(DatabaseAccessMode.ReadWrite, 0, CreatedNew: false);
+
+        public bool WritesAllowed => false;
+
+        public DatabaseProblem Health => DatabaseProblem.None;
+
+        public event Action<DatabaseIntegrityFailure>? IntegrityFailureDetected
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<IDatabaseWriteScope> AcquireWriteAsync(CancellationToken ct) =>
+            Task.FromException<IDatabaseWriteScope>(new NotSupportedException());
+
+        public Task<bool> VerifyIntegrityAsync(CancellationToken ct) => Task.FromResult(true);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

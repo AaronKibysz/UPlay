@@ -1,4 +1,5 @@
 using UPlay.Application.Arranque;
+using UPlay.Application.BaseDatos;
 using UPlay.Application.Configuracion;
 using UPlay.Application.Eventos;
 using UPlay.Application.Puertos;
@@ -355,22 +356,212 @@ public sealed class StartupServiceTests : IDisposable
         var initializer = new FakeDataFolderInitializer(WritableStatus(), []);
         var firstRunStore = new FakeFirstRunStore(null, recordUnavailable: false, []);
         var configStore = new FakeConfigStore(new ConfigLoaded(new AppConfig()), []);
+        var bootstrapper = new FakeDatabaseBootstrapper(DefaultDatabaseResult, []);
         var log = new RecordingAppLog([]);
 
-        Assert.Throws<ArgumentNullException>(() => new StartupService(null!, locator, initializer, firstRunStore, configStore, log));
-        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, null!, initializer, firstRunStore, configStore, log));
-        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, null!, firstRunStore, configStore, log));
-        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, null!, configStore, log));
-        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, firstRunStore, null!, log));
-        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, firstRunStore, configStore, null!));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(null!, locator, initializer, firstRunStore, configStore, bootstrapper, log));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, null!, initializer, firstRunStore, configStore, bootstrapper, log));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, null!, firstRunStore, configStore, bootstrapper, log));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, null!, configStore, bootstrapper, log));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, firstRunStore, null!, bootstrapper, log));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, firstRunStore, configStore, null!, log));
+        Assert.Throws<ArgumentNullException>(() => new StartupService(coordinator, locator, initializer, firstRunStore, configStore, bootstrapper, null!));
     }
+
+    [Fact]
+    public async Task RunAsync_DatabaseReady_ReturnsReadyWithSessionAndPreparesAfterFolder()
+    {
+        var steps = new List<string>();
+        var session = new StubDatabaseSession();
+        var info = new DatabaseSessionInfo(DatabaseAccessMode.ReadWrite, 1, CreatedNew: true);
+        var bootstrapper = new FakeDatabaseBootstrapper(
+            _ => new DatabaseOpened(info, session),
+            steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: true, steps),
+            new FakeFirstRunStore(null, recordUnavailable: false, steps),
+            new FakeDataFolderInitializer(WritableStatus(), steps),
+            new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps),
+            new RecordingAppLog(steps),
+            bootstrapper);
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        var ready = Assert.IsType<StartupReady>(outcome);
+        Assert.Same(info, ready.Database);
+        Assert.Same(session, ready.DatabaseSession);
+        Assert.Equal(1, bootstrapper.PrepareCalls);
+        Assert.Equal(
+            ["instance", "firstRun.Read", "folder.Initialize", "database.Prepare", "firstRun.Write", "config.Load", "log:AppStart"],
+            steps);
+    }
+
+    [Fact]
+    public async Task RunAsync_DatabaseReadOnly_ReturnsReadOnlyWithSessionAndDoesNotWriteConfigOrRecord()
+    {
+        var steps = new List<string>();
+        var session = new StubDatabaseSession();
+        var info = new DatabaseSessionInfo(DatabaseAccessMode.ReadOnly, 1, CreatedNew: false);
+        var bootstrapper = new FakeDatabaseBootstrapper(
+            _ => new DatabaseOpened(info, session),
+            steps);
+        var firstRunStore = new FakeFirstRunStore(null, recordUnavailable: false, steps);
+        var configStore = new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps);
+        var log = new RecordingAppLog(steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: true, steps),
+            firstRunStore,
+            new FakeDataFolderInitializer(
+                new DataFolderStatus(Exists: true, IsReadable: true, IsWritable: false, "sin escritura"),
+                steps),
+            configStore,
+            log,
+            bootstrapper);
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        var readOnly = Assert.IsType<StartupReadOnly>(outcome);
+        Assert.Equal(UiText.Startup.DataFolderNotWritable, readOnly.Reason);
+        Assert.Same(info, readOnly.Database);
+        Assert.Same(session, readOnly.DatabaseSession);
+        Assert.Empty(firstRunStore.WrittenRecords);
+        Assert.Equal(0, configStore.LoadCalls);
+        Assert.Equal([AppEventCode.AppStart], log.Entries.Select(entry => entry.Code));
+    }
+
+    [Fact]
+    public async Task RunAsync_DatabaseNeedsRecovery_ReturnsOfferWithoutWritingConfigOrAppStart()
+    {
+        var steps = new List<string>();
+        var backup = new DatabaseBackupInfo(
+            "pre-migration-v1-to-v2-20261231T101500000Z-abcd1234.db",
+            DateTimeOffset.Parse("2026-12-31T10:15:00Z"),
+            1,
+            4096);
+        var offer = new DatabaseRecoveryOffer(
+            DatabaseRecoveryKind.DamagedFile,
+            HasValidBackup: true,
+            LatestValidBackup: backup,
+            CanCreateNewEmpty: false);
+        var bootstrapper = new FakeDatabaseBootstrapper(
+            _ => new DatabaseRecoveryRequired(offer),
+            steps);
+        var firstRunStore = new FakeFirstRunStore(null, recordUnavailable: false, steps);
+        var configStore = new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps);
+        var log = new RecordingAppLog(steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: true, steps),
+            firstRunStore,
+            new FakeDataFolderInitializer(WritableStatus(), steps),
+            configStore,
+            log,
+            bootstrapper);
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        var recovery = Assert.IsType<StartupDatabaseNeedsRecovery>(outcome);
+        Assert.Equal(offer, recovery.Offer);
+        Assert.Empty(firstRunStore.WrittenRecords);
+        Assert.Equal(0, configStore.LoadCalls);
+        Assert.Empty(log.Entries);
+    }
+
+    [Theory]
+    [InlineData(DatabaseProblem.FutureVersion, false)]
+    [InlineData(DatabaseProblem.BackupFailed, true)]
+    [InlineData(DatabaseProblem.MigrationFailed, true)]
+    [InlineData(DatabaseProblem.Locked, true)]
+    [InlineData(DatabaseProblem.AccessDenied, false)]
+    [InlineData(DatabaseProblem.WritableRequiredForMigration, false)]
+    public async Task RunAsync_DatabaseBlocked_ReturnsBlockedWithoutWritingConfigOrAppStart(
+        DatabaseProblem problem,
+        bool canRetry)
+    {
+        var steps = new List<string>();
+        var bootstrapper = new FakeDatabaseBootstrapper(
+            _ => new DatabaseBlocked(problem, canRetry),
+            steps);
+        var firstRunStore = new FakeFirstRunStore(null, recordUnavailable: false, steps);
+        var configStore = new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps);
+        var log = new RecordingAppLog(steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: true, steps),
+            firstRunStore,
+            new FakeDataFolderInitializer(WritableStatus(), steps),
+            configStore,
+            log,
+            bootstrapper);
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        var blocked = Assert.IsType<StartupDatabaseBlocked>(outcome);
+        Assert.Equal(problem, blocked.Problem);
+        Assert.Equal(canRetry, blocked.CanRetry);
+        Assert.Empty(firstRunStore.WrittenRecords);
+        Assert.Equal(0, configStore.LoadCalls);
+        Assert.Empty(log.Entries);
+    }
+
+    [Fact]
+    public async Task RunAsync_DatabaseBlockedFolderNotWritableWithoutBase_ReturnsSpec001ReadOnlyWithoutSession()
+    {
+        var steps = new List<string>();
+        var bootstrapper = new FakeDatabaseBootstrapper(
+            _ => new DatabaseBlocked(DatabaseProblem.FolderNotWritable, CanRetry: false),
+            steps);
+        var log = new RecordingAppLog(steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: true, steps),
+            new FakeFirstRunStore(null, recordUnavailable: false, steps),
+            new FakeDataFolderInitializer(
+                new DataFolderStatus(Exists: true, IsReadable: true, IsWritable: false, "sin escritura"),
+                steps),
+            new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps),
+            log,
+            bootstrapper);
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        var readOnly = Assert.IsType<StartupReadOnly>(outcome);
+        Assert.Equal(UiText.Startup.DataFolderNotWritable, readOnly.Reason);
+        Assert.Null(readOnly.Database);
+        Assert.Null(readOnly.DatabaseSession);
+        Assert.Empty(log.Entries);
+    }
+
+    [Fact]
+    public async Task RunAsync_SecondInstance_DoesNotPrepareDatabase()
+    {
+        var steps = new List<string>();
+        var bootstrapper = new FakeDatabaseBootstrapper(DefaultDatabaseResult, steps);
+        var service = CreateService(
+            new FakeInstanceCoordinator(isPrimary: false, steps),
+            new FakeFirstRunStore(null, recordUnavailable: false, steps),
+            new FakeDataFolderInitializer(WritableStatus(), steps),
+            new FakeConfigStore(new ConfigLoaded(new AppConfig()), steps),
+            new RecordingAppLog(steps),
+            bootstrapper);
+
+        var outcome = await service.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.IsType<StartupSecondInstance>(outcome);
+        Assert.Equal(0, bootstrapper.PrepareCalls);
+    }
+
+    private static DatabaseOpenResult DefaultDatabaseResult(DataFolderStatus status) =>
+        status.Exists && status.IsWritable
+            ? new DatabaseOpened(
+                new DatabaseSessionInfo(DatabaseAccessMode.ReadWrite, 1, CreatedNew: false),
+                new StubDatabaseSession())
+            : new DatabaseBlocked(DatabaseProblem.FolderNotWritable, CanRetry: false);
 
     private StartupService CreateService(
         IInstanceCoordinator coordinator,
         IFirstRunStore firstRunStore,
         IDataFolderInitializer initializer,
         IConfigStore configStore,
-        IAppLog log)
+        IAppLog log,
+        IDatabaseBootstrapper? bootstrapper = null)
     {
         return new StartupService(
             coordinator,
@@ -378,6 +569,7 @@ public sealed class StartupServiceTests : IDisposable
             initializer,
             firstRunStore,
             configStore,
+            bootstrapper ?? new FakeDatabaseBootstrapper(DefaultDatabaseResult, []),
             log,
             new FixedTimeProvider(FixedUtcNow));
     }
@@ -492,5 +684,44 @@ public sealed class StartupServiceTests : IDisposable
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
+    private sealed class FakeDatabaseBootstrapper(
+        Func<DataFolderStatus, DatabaseOpenResult> handler,
+        List<string> steps) : IDatabaseBootstrapper
+    {
+        public int PrepareCalls { get; private set; }
+
+        public DataFolderStatus? LastStatus { get; private set; }
+
+        public Task<DatabaseOpenResult> PrepareAsync(DataFolderStatus folderStatus, CancellationToken ct)
+        {
+            PrepareCalls++;
+            LastStatus = folderStatus;
+            steps.Add("database.Prepare");
+            return Task.FromResult(handler(folderStatus));
+        }
+    }
+
+    private sealed class StubDatabaseSession : IDatabaseSession
+    {
+        public DatabaseSessionInfo Info { get; } = new(DatabaseAccessMode.ReadWrite, 1, CreatedNew: false);
+
+        public bool WritesAllowed => true;
+
+        public DatabaseProblem Health => DatabaseProblem.None;
+
+        public event Action<DatabaseIntegrityFailure>? IntegrityFailureDetected
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<IDatabaseWriteScope> AcquireWriteAsync(CancellationToken ct) =>
+            Task.FromException<IDatabaseWriteScope>(new NotSupportedException("Stub does not support writes."));
+
+        public Task<bool> VerifyIntegrityAsync(CancellationToken ct) => Task.FromResult(true);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

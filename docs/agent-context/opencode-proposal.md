@@ -1,6 +1,6 @@
 # Configuración de OpenCode — GAME HUB
 
-**Estado: aplicada** por instrucción explícita del usuario (sesión 4, 2026-12-26). Archivos: `opencode.jsonc` y `.opencode/agents/*.md` (8 subagentes). Formato verificado en la documentación oficial de OpenCode V2 (agents, permissions, config). Los cambios de configuración se recargan al guardarse; no requirió reinicio según la documentación.
+**Estado: aplicada** por instrucción explícita del usuario (sesión 4, 2026-12-26). Archivos: `opencode.jsonc` y `.opencode/agents/*.md` (9 subagentes; `auditor` añadido después). Formato verificado en la documentación oficial de OpenCode V2 (agents, permissions, config). Los cambios de configuración se recargan al guardarse; no requirió reinicio según la documentación.
 
 Pendiente: validar la carga real de la configuración en OpenCode y el comportamiento de cada permiso. Hasta entonces, la configuración está verificada solo a nivel de formato.
 
@@ -17,6 +17,7 @@ Pendiente: validar la carga real de la configuración en OpenCode y el comportam
 | `tester` | Subagente | Escritura solo en pruebas; ejecución de pruebas | Pruebas; no modifica código de producción |
 | `code-reviewer` | Subagente | Solo lectura | Revisión de código |
 | `documenter` | Subagente | Escritura solo en documentación no protegida | Manuales y documentación de contratos |
+| `auditor` | Subagente | Solo lectura | Auditoría de seguridad, privacidad y cumplimiento |
 
 ## 2. Permisos base propuestos
 

@@ -149,6 +149,55 @@ public sealed class UiTextTests
     }
 
     [Fact]
+    public void BaseDatos_AllConstantsAreCataloguedAndDoNotExposePathsOrExceptions()
+    {
+        var keys = UiText.All
+            .Where(entry => entry.Key.StartsWith("BaseDatos.", StringComparison.Ordinal))
+            .Select(entry => entry.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+        string[] expected =
+        [
+            "BaseDatos.PreparingDatabase", "BaseDatos.OpeningDatabase", "BaseDatos.MigratingDatabase",
+            "BaseDatos.RestoringDatabase", "BaseDatos.LoadingSlowNotice", "BaseDatos.FutureVersionTitle",
+            "BaseDatos.FutureVersionMessage", "BaseDatos.BackupFailedTitle", "BaseDatos.BackupFailedMessage",
+            "BaseDatos.MigrationFailedTitle", "BaseDatos.MigrationFailedMessage", "BaseDatos.CorruptTitle",
+            "BaseDatos.CorruptMessage", "BaseDatos.LockedTitle", "BaseDatos.LockedMessage",
+            "BaseDatos.AccessDeniedTitle", "BaseDatos.AccessDeniedMessage", "BaseDatos.WriteFailedTitle",
+            "BaseDatos.WriteFailedMessage", "BaseDatos.MigrationRequiresWriteTitle",
+            "BaseDatos.MigrationRequiresWriteMessage", "BaseDatos.RestoreFailedTitle",
+            "BaseDatos.RestoreFailedMessage", "BaseDatos.RestoreBackup", "BaseDatos.CreateNewDatabase",
+            "BaseDatos.RestoreBackupTitle", "BaseDatos.RestoreBackupConfirmFormat",
+            "BaseDatos.RestoreMissingBackupConfirmFormat", "BaseDatos.CreateNewDatabaseTitle",
+            "BaseDatos.CreateNewDatabaseConfirm", "BaseDatos.CreateNewDatabaseMissingConfirm",
+            "BaseDatos.BackupAgeDaysHoursFormat", "BaseDatos.BackupAgeHoursMinutesFormat",
+            "BaseDatos.BackupAgeMinutesFormat", "BaseDatos.BackupAgeLessThanMinute",
+            "BaseDatos.ReadOnlyBanner", "BaseDatos.IntegrityFailureTitle", "BaseDatos.IntegrityFailureMessage",
+            "BaseDatos.BackupRestoredNotice", "BaseDatos.NewDatabaseCreatedNotice",
+            "BaseDatos.CredentialNotConfigured", "BaseDatos.CredentialUnreadable"
+        ];
+
+        Assert.All(expected, key => Assert.Contains(key, keys));
+        Assert.All(
+            UiText.All.Where(entry => entry.Key.StartsWith("BaseDatos.", StringComparison.Ordinal)),
+            entry =>
+            {
+                Assert.DoesNotContain("Exception", entry.Value, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(@"C:\", entry.Value, StringComparison.OrdinalIgnoreCase);
+            });
+    }
+
+    [Fact]
+    public void BaseDatos_FormatBackupAge_UsesDaysHoursAndMinutes()
+    {
+        Assert.Equal("menos de un minuto", UiText.BaseDatos.FormatBackupAge(TimeSpan.FromSeconds(30)));
+        Assert.Equal("5 minutos", UiText.BaseDatos.FormatBackupAge(TimeSpan.FromMinutes(5)));
+        Assert.Equal("2 horas y 15 minutos", UiText.BaseDatos.FormatBackupAge(TimeSpan.FromMinutes(135)));
+        Assert.Equal("3 días y 4 horas", UiText.BaseDatos.FormatBackupAge(TimeSpan.FromHours(76)));
+        Assert.Equal("menos de un minuto", UiText.BaseDatos.FormatBackupAge(TimeSpan.FromMinutes(-1)));
+    }
+
+    [Fact]
     public void SpecQuotedTexts_ArePresent()
     {
         Assert.Equal("Exportar diagnósticos", UiText.Diagnostics.Action);

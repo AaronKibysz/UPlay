@@ -1,4 +1,5 @@
 using System.Globalization;
+using UPlay.Application.BaseDatos;
 using UPlay.Application.Configuracion;
 using UPlay.Application.Eventos;
 using UPlay.Application.Puertos;
@@ -7,9 +8,9 @@ using UPlay.Application.Textos;
 namespace UPlay.Application.Arranque;
 
 /// <summary>
-/// Orquesta el arranque de CU-01, CU-02 y CU-04 sin WinUI (plan.md §4, tarea T-009).
-/// Orden: instancia única → decisión de carpeta de datos → inicialización y constancia →
-/// carga de configuración → <c>APP_START</c>.
+/// Orquesta el arranque de CU-01, CU-02 y CU-04 sin WinUI (plan.md §4, tarea T-009; ampliado en
+/// SPEC-002 T-006). Orden: instancia única → decisión de carpeta de datos → inicialización y
+/// preparación de la base de datos → constancia y carga de configuración → <c>APP_START</c>.
 /// </summary>
 public sealed class StartupService
 {
@@ -18,6 +19,7 @@ public sealed class StartupService
     private readonly IDataFolderInitializer _dataFolderInitializer;
     private readonly IFirstRunStore _firstRunStore;
     private readonly IConfigStore _configStore;
+    private readonly IDatabaseBootstrapper _databaseBootstrapper;
     private readonly IAppLog _log;
     private readonly TimeProvider _timeProvider;
 
@@ -27,6 +29,7 @@ public sealed class StartupService
         IDataFolderInitializer dataFolderInitializer,
         IFirstRunStore firstRunStore,
         IConfigStore configStore,
+        IDatabaseBootstrapper databaseBootstrapper,
         IAppLog log,
         TimeProvider? timeProvider = null)
     {
@@ -35,6 +38,7 @@ public sealed class StartupService
         ArgumentNullException.ThrowIfNull(dataFolderInitializer);
         ArgumentNullException.ThrowIfNull(firstRunStore);
         ArgumentNullException.ThrowIfNull(configStore);
+        ArgumentNullException.ThrowIfNull(databaseBootstrapper);
         ArgumentNullException.ThrowIfNull(log);
 
         _instanceCoordinator = instanceCoordinator;
@@ -42,6 +46,7 @@ public sealed class StartupService
         _dataFolderInitializer = dataFolderInitializer;
         _firstRunStore = firstRunStore;
         _configStore = configStore;
+        _databaseBootstrapper = databaseBootstrapper;
         _log = log;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -90,19 +95,62 @@ public sealed class StartupService
 
         // En CreateNew y Ready la inicialización crea lo que falte y ejecuta la sonda de escritura.
         var status = _dataFolderInitializer.Initialize();
-        if (!status.Exists || !status.IsWritable)
-        {
-            // El motivo técnico (tipo de excepción, mensaje) nunca llega a la interfaz (RF-13, CA-12).
-            return new StartupReadOnly(MapReadOnlyReason(status));
-        }
 
+        // Paso 3: preparación de la base de datos con el estado de carpeta recién calculado
+        // (plan.md §2 y §4.3). El puerto no lanza excepciones de E/S ni de SQLite hacia fuera.
+        var databaseResult = await _databaseBootstrapper.PrepareAsync(status, ct).ConfigureAwait(false);
+        switch (databaseResult)
+        {
+            case DatabaseOpened opened when opened.Info.Mode == DatabaseAccessMode.ReadOnly:
+                // Solo lectura con base legible (RF-01): no se escribe constancia ni configuración.
+                _log.Write(
+                    AppLogLevel.Info,
+                    AppEventCode.AppStart,
+                    FormatAppStartMessage());
+                return new StartupReadOnly(MapReadOnlyReason(status))
+                {
+                    Database = opened.Info,
+                    DatabaseSession = opened.Session
+                };
+
+            case DatabaseOpened opened:
+                // Base lista en lectura/escritura: se continúa con constancia y configuración.
+                return await CompleteReadyAsync(status, record, recordUnavailable, opened, ct)
+                    .ConfigureAwait(false);
+
+            case DatabaseRecoveryRequired recovery:
+                // No se escribe constancia ni configuración; el host muestra el diálogo de recuperación.
+                return new StartupDatabaseNeedsRecovery(recovery.Offer);
+
+            case DatabaseBlocked blocked:
+                if (blocked.Problem == DatabaseProblem.FolderNotWritable)
+                {
+                    // Carpeta no escribible sin base legible: se mantiene el resultado de SPEC-001.
+                    return new StartupReadOnly(MapReadOnlyReason(status));
+                }
+
+                // Nunca se registra APP_START en bloqueos ni se abre la ventana principal.
+                return new StartupDatabaseBlocked(blocked.Problem, blocked.CanRetry);
+
+            default:
+                return new StartupDatabaseBlocked(DatabaseProblem.UnknownVersion, CanRetry: true);
+        }
+    }
+
+    private async Task<StartupOutcome> CompleteReadyAsync(
+        DataFolderStatus status,
+        FirstRunRecord? record,
+        bool recordUnavailable,
+        DatabaseOpened opened,
+        CancellationToken ct)
+    {
         // Primer arranque o carpeta existente sin constancia: se guarda la constancia si no existe.
         if (record is null && !recordUnavailable)
         {
             WriteFirstRunRecord();
         }
 
-        // Paso 3: carga de configuración (RF-04, RF-05).
+        // Paso 4: carga de configuración (RF-04, RF-05).
         var loadResult = await _configStore.LoadAsync(ct).ConfigureAwait(false);
         if (loadResult is ConfigRestoredDefault restored)
         {
@@ -124,18 +172,25 @@ public sealed class StartupService
                     backupFileName));
         }
 
-        // Paso 4: evento de arranque con la versión (RF-06).
+        // Paso 5: evento de arranque con la versión (RF-06).
         _log.Write(
             AppLogLevel.Info,
             AppEventCode.AppStart,
-            string.Format(
-                CultureInfo.InvariantCulture,
-                UiText.LogMessages.AppStartFormat,
-                AppInfo.Name,
-                AppInfo.Version));
+            FormatAppStartMessage());
 
-        return new StartupReady(GetConfig(loadResult), loadResult);
+        return new StartupReady(GetConfig(loadResult), loadResult)
+        {
+            Database = opened.Info,
+            DatabaseSession = opened.Session
+        };
     }
+
+    private static string FormatAppStartMessage() =>
+        string.Format(
+            CultureInfo.InvariantCulture,
+            UiText.LogMessages.AppStartFormat,
+            AppInfo.Name,
+            AppInfo.Version);
 
     private static StartupOutcome HandleSecondInstance()
     {
