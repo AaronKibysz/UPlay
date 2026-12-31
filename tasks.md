@@ -19,7 +19,8 @@ Seguimiento de hitos. El checklist técnico de cada especificación vive en su p
 | F-01 | Crear base documental (README, MEMORY, tasks, AGENTS, constitution, workflow, architecture, roadmap, product) | Hecha |
 | F-02 | Crear índices de decisiones, specs y contexto de agentes | Hecha |
 | F-03 | Crear skill `spec-generator` y sus plantillas | Hecha |
-| F-04 | Configuración de OpenCode y de los 8 subagentes | Hecha (sesión 4). Pendiente validar la carga en OpenCode |
+| F-04 | Configuración de OpenCode y de subagentes | Sustituida por la reestructuración 2026-12-31 (4 subagentes). Pendiente validar la carga en OpenCode |
+| F-17 | Reestructuración de agentes y workflow (cinco roles, permisos por niveles, documentación lean) | En curso (2026-12-31). Ver `MEMORY.md` |
 | F-05 | Investigación inicial: stack, SQLite/EF Core, MSIX | Informe creado (`2026-12-26-stack-dotnet-msix-sqlite.md`) |
 | F-06 | Investigación inicial: integraciones y descargas | Informe creado (`2026-12-26-integraciones-descargas.md`). Epic y GOG pendientes de verificación |
 | F-07 | Investigación de seguimiento de procesos y partidas guardadas | Pendiente |

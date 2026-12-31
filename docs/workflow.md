@@ -1,143 +1,154 @@
 # Workflow de desarrollo — GAME HUB
 
-Única fuente de verdad del proceso de desarrollo. `AGENTS.md`, la skill `spec-generator` y los índices deben remitir aquí y no redefinir el flujo.
+Única fuente de verdad del proceso. `AGENTS.md`, la skill `spec-generator` y los índices remiten aquí y no redefinen el flujo.
 
-## 1. Proceso
+## 1. Roles
 
-```
-Discovery → Especificación → Revisión → Aprobación de la spec → Plan técnico
-→ Revisión → Aprobación del plan → Tareas → Implementación → Pruebas
-→ Revisión de código → Verificación → Cierre
-```
+| Rol | Responsabilidad | Escribe |
+|---|---|---|
+| Orquestador (agente principal `build`) | Define el objetivo, decide el nivel, planifica, reparte bloques, integra, verifica y cierra | Specs, planes, tareas, `MEMORY.md`, `tasks.md` (con aprobación) |
+| `researcher` | Responde preguntas técnicas concretas con fuentes oficiales | `docs/agent-context/research/` |
+| `implementer` | Implementa un bloque con sus pruebas | `src/**`, `tests/**` (archivos del encargo) |
+| `quality-engineer` | Ejecuta pruebas, revisa según riesgo, revisa specs y planes | `tests/**` y registros de verificación; no aprueba |
+| `documentation` | Mantiene documentación al cerrar etapas | `docs/**` no protegido |
 
-No se salta ninguna etapa ni se avanza automáticamente sin el paso de aprobación correspondiente.
-
-| Etapa | Entrada | Salida | Responsable |
-|---|---|---|---|
-| Discovery | Necesidad o cambio | Notas de contexto, preguntas abiertas | Agente principal y usuario |
-| Especificación | Discovery aprobado | `docs/specs/NNN-slug/spec.md` | Agente principal (skill `spec-generator`) |
-| Revisión de spec | Spec en borrador | Hallazgos y veredicto | Subagente `spec-reviewer` |
-| Aprobación de spec | Spec revisada | Spec **Aprobada** | **Usuario** |
-| Plan técnico | Spec aprobada | `docs/specs/NNN-slug/plan.md` | Agente `planner` bajo supervisión del agente principal |
-| Revisión de plan | Plan completo | Hallazgos y veredicto | Subagente `spec-reviewer` |
-| Aprobación de plan | Plan revisado | Plan **Plan aprobado** | **Usuario** |
-| Tareas | Plan aprobado | `docs/specs/NNN-slug/tasks.md` | Agente principal |
-| Implementación | Tareas definidas | Código y pruebas | Agentes `implementer` |
-| Pruebas | Implementación completa | Resultados | Subagente `tester` |
-| Revisión de código | Pruebas ejecutadas | Hallazgos | Subagente `code-reviewer` (solo lectura) |
-| Verificación | Revisión aceptada | Criterios verificados | Agente principal, con confirmación del usuario |
-| Cierre | Verificación aceptada | Estado **Cerrada** | Agente principal |
+El Usuario aprueba specs, planes, cambios de alcance, arquitectura, stack, requisitos y cambios de nivel (AGENTS §3). Ningún agente aprueba.
 
 ## 2. Niveles de trabajo
 
-Determinar el nivel antes de empezar. Ante la duda, usar el superior.
+Determinar el nivel antes de empezar. Ante la duda, usar el superior. Un cambio de nivel requiere aprobación del usuario.
 
-| Nivel | Criterio | Documentación mínima |
-|---|---|---|
-| **A — Cambio pequeño** | Afecta a un único componente o función. No cambia comportamiento aprobado, modelo de datos, persistencia, descargas, integraciones ni privacidad. | Brief breve en la conversación. |
-| **B — Funcionalidad intermedia** | Añade o modifica un flujo dentro de un área existente, sin tocar áreas de nivel C. | Spec (puede omitir secciones no aplicables) y plan breve. |
-| **C — Funcionalidad compleja** | Afecta a persistencia, migraciones, integraciones de plataformas, descargas, seguimiento de procesos, partidas guardadas, privacidad, seguridad, arquitectura o varias áreas. | Spec formal, plan detallado, `tasks.md` y `context.md`. |
+| Nivel | Criterio | Proceso | Documentación |
+|---|---|---|---|
+| **A — Simple** | Corrección localizada, ajuste de interfaz pequeño, cambio puntual o refactor acotado. No cambia comportamiento aprobado, datos, persistencia, descargas, integraciones ni privacidad. | El Orquestador define el cambio, lo implementa (directamente o con `implementer`), ejecuta las pruebas relevantes y cierra. | Ninguna por defecto; informe de cierre en la conversación. |
+| **B — Intermedio** | Funcionalidad o servicio dentro de un módulo, cambios en varios archivos relacionados, componentes nuevos, integraciones internas. | Plan breve → implementación por bloques → validación proporcional → documentación si corresponde. | Spec (secciones aplicables) y plan breve. |
+| **C — Complejo o crítico** | Arquitectura, persistencia y migraciones, plataformas externas, descargas, seguimiento de procesos, partidas guardadas, privacidad, seguridad, contratos entre módulos o varias áreas. | Análisis → investigación si hace falta → spec y plan detallados → aprobación → bloques → validación reforzada → documentación → cierre. | Spec formal, plan detallado, `tasks.md` y `context.md`. |
 
-Si una tarea de nivel A revela impacto de nivel B o C, se detiene, se explica y se propone elevar el nivel. Un cambio de nivel requiere aprobación del usuario.
+Si una tarea de nivel A revela impacto de nivel B o C, se detiene, se explica y se propone elevar el nivel.
 
-## 3. Estados de una especificación
+## 3. Etapas
+
+1. **Definición.** El Orquestador fija el objetivo, el nivel, el módulo afectado, el resultado esperado y los criterios de terminado.
+2. **Investigación.** Solo si hay una necesidad real de información externa o validación técnica (`researcher`). No se investiga por costumbre. Un informe vigente se reutiliza tras comprobar versión y fecha.
+3. **Planificación.** Plan proporcional: objetivo, archivos o módulos, dependencias, riesgos, criterios de aceptación y estrategia de pruebas. Nivel B: plan breve. Nivel C: plan detallado con aprobación previa de la spec.
+4. **Implementación.** `implementer` desarrolla un bloque funcional completo. El Orquestador divide en bloques independientes solo cuando el paralelismo no genera conflictos (§5). Cada bloque tiene un resultado verificable.
+5. **Validación.** `quality-engineer` según el riesgo (§4).
+6. **Cierre.** `documentation` actualiza solo lo necesario. El Orquestador verifica implementación, pruebas, integración, documentación y estado antes de marcar la tarea como terminada. **Escribir código no basta para terminar una tarea.**
+
+Las aprobaciones de `AGENTS.md` §3 no se omiten en ningún nivel: el usuario aprueba la spec antes del plan y el plan antes de implementar. Para nivel B la spec puede omitir secciones no aplicables y el plan es breve. Un cambio de nivel A sin comportamiento nuevo no requiere spec ni aprobación previa.
+
+## 4. Validación proporcional al riesgo
+
+| Riesgo | Validación |
+|---|---|
+| Bajo (localizado, sin datos) | Pruebas del proyecto afectado; revisión del diff por el Orquestador. |
+| Medio (varios archivos, contrato entre módulos) | Suite del proyecto afectado; `quality-engineer` revisa cumplimiento de la spec y el plan. |
+| Alto (persistencia, migraciones, archivos, descargas, integraciones, privacidad, credenciales, procesos de Windows) | Suite completa; `quality-engineer` revisa seguridad, privacidad e integridad; verificación manual si el criterio la exige. |
+
+Cada criterio de aceptación queda cubierto por una prueba o por una verificación manual registrada. No se afirma que una prueba pasó si no se ejecutó. Las pruebas que mueven o borran la carpeta de datos real requieren autorización explícita.
+
+Hallazgos de `quality-engineer`: **crítico**, **importante**, **menor**, **mejora recomendada** u **observación**. Cada uno con archivo, ubicación, problema y corrección propuesta.
+
+## 5. Paralelismo
+
+Se paraleliza solo si las tareas son independientes y no comparten archivos ni interfaces sin definir. Nunca dos `implementer` sobre los mismos archivos ni dos `dotnet test` a la vez. Antes de lanzar tareas simultáneas, el Orquestador comprueba dependencias y conflictos. La delegación no se usa en tareas pequeñas.
+
+## 6. Agrupación de tareas
+
+Las tareas de una spec (`T-NNN`) se agrupan en bloques funcionales coherentes que pueden implementarse y verificarse juntos. Se mantiene el ID de cada tarea para la trazabilidad. Un bloque no mezcla dependencias incompatibles ni divide artificialmente lo que debe desarrollarse junto.
+
+## 7. Estados
+
+### 7.1 Especificación
 
 | Estado | Significado | Quién lo asigna |
 |---|---|---|
-| Borrador | En redacción. No revisada. | Agente |
-| En revisión | Enviada al usuario. Sin aprobación. | Agente |
-| Aprobada | Comportamiento aceptado por el usuario. Se puede planificar. | Usuario confirma; agente registra |
-| Plan en revisión | Plan técnico enviado para revisión. | Agente |
-| Plan aprobado | Plan aceptado por el usuario. Puede generar tareas. | Usuario confirma; agente registra |
-| En implementación | Tareas en curso. | Agente |
-| En testing | Implementación completa, pruebas en curso. | Agente |
-| En revisión de código | Revisión técnica en curso. | Agente |
-| Verificada | Criterios de aceptación cumplidos con evidencia. Pendiente de cierre. | Agente, con confirmación del usuario |
-| Cerrada | Completada y registrada. | Agente |
+| Borrador | En redacción. No revisada. | Orquestador |
+| En revisión | Enviada al usuario. Sin aprobación. | Orquestador |
+| Aprobada | Comportamiento aceptado por el usuario. Se puede planificar. | Usuario confirma; Orquestador registra |
+| Plan en revisión | Plan técnico enviado para revisión. | Orquestador |
+| Plan aprobado | Plan aceptado por el usuario. Puede generar tareas. | Usuario confirma; Orquestador registra |
+| En implementación | Bloques en curso. | Orquestador |
+| En validación | Implementación completa; pruebas y revisión en curso. | Orquestador |
+| Verificada | Criterios cumplidos con evidencia. Pendiente de cierre. | Orquestador, con confirmación del usuario |
+| Cerrada | Completada y registrada. | Orquestador |
 | Rechazada | No se implementará. Motivo registrado. | Usuario |
-| Obsoleta | Reemplazada por otra especificación. Referencia registrada. | Usuario |
+| Obsoleta | Reemplazada por otra spec. Referencia registrada. | Usuario |
 
-### Transiciones permitidas
+Transiciones permitidas:
 
 ```
 Borrador → En revisión → Aprobada → Plan en revisión → Plan aprobado
-→ En implementación → En testing → En revisión de código → Verificada → Cerrada
+→ En implementación → En validación → Verificada → Cerrada
 
-En revisión → Borrador                       (el usuario pide cambios)
-Plan en revisión → Aprobada                  (el plan exige cambios de alcance o comportamiento)
-Plan aprobado → Plan en revisión             (el plan debe modificarse)
-En testing / En revisión de código → En implementación   (fallos detectados)
-Cualquiera → Rechazada                       (decisión del usuario)
-Aprobada / Cerrada → Obsoleta                (reemplazo por nueva especificación)
+En revisión → Borrador                    (el usuario pide cambios)
+Plan en revisión → Aprobada               (el plan exige cambios de alcance o comportamiento)
+Plan aprobado → Plan en revisión          (el plan debe modificarse)
+En validación → En implementación         (fallos detectados)
+Cualquiera → Rechazada                    (decisión del usuario)
+Aprobada / Cerrada → Obsoleta             (reemplazo por nueva spec)
 ```
 
-Un cambio de comportamiento sobre una especificación Aprobada o posterior exige volver a Borrador. Nunca se edita en silencio.
+Un cambio de comportamiento sobre una spec Aprobada o posterior exige volver a Borrador. Nunca se edita en silencio. Prohibido pasar a Aprobada sin aprobación explícita, a En implementación sin plan aprobado, o a Verificada sin evidencia de pruebas.
 
-Prohibido: pasar a Aprobada sin revisión y aprobación explícita; pasar a En implementación sin Plan aprobado; pasar a Verificada sin evidencia de pruebas.
+### 7.2 Tarea y bloque
 
-## 4. Identificadores
+| Estado | Significado |
+|---|---|
+| Pendiente | Sin empezar. |
+| En investigación | Esperando un informe de `researcher`. |
+| Planificado | Plan y criterios definidos. |
+| En implementación | `implementer` trabajando. |
+| Implementado | Código y pruebas escritos; sin validar. |
+| En validación | Pruebas y revisión en curso. |
+| Verificado | Criterios cumplidos con evidencia registrada. |
+| Bloqueado | Espera decisión o dependencia; motivo registrado. |
 
-- Especificaciones: `SPEC-NNN-slug`. Carpeta: `docs/specs/NNN-slug/` con `spec.md`, `plan.md`, `tasks.md` y, en nivel C, `context.md`.
-- Decisiones: `ADR-NNN-slug` en `docs/decisions/`.
-- Tareas: `T-NNN` dentro del `tasks.md` de cada especificación.
+Un bloque se marca **Verificado** solo con evidencia de ejecución. Tener archivos creados o tareas marcadas no basta.
+
+## 8. Identificadores
+
+- Especificaciones: `SPEC-NNN-slug`. Carpeta `docs/specs/NNN-slug/` con `spec.md`, `plan.md`, `tasks.md` y, en nivel C, `context.md`.
+- Decisiones: `ADR-NNN-slug` en `docs/decisions/` (solo decisiones de arquitectura o stack aprobadas).
+- Tareas: `T-NNN` dentro del `tasks.md` de cada spec. Los bloques se nombran `B-NNN` en el mismo archivo.
 - Preguntas y decisiones pendientes: `P-NNN` en `docs/decisions/README.md`.
 
-## 5. Revisión y veredictos
+## 9. Documentación
 
-El revisor no modifica la spec ni el plan, y no los aprueba.
+- Una sola fuente por dato. Los demás documentos enlazan.
+- Las specs describen comportamiento; los detalles de implementación van en el plan.
+- `MEMORY.md` se actualiza solo en los casos de §10. No es un historial.
+- `docs/agent-context/` guarda mapas, plantillas e informes vigentes, no copias de specs.
+- Documentación sin finalidad se elimina o se consolida, previa propuesta al usuario si el archivo es histórico.
 
-Veredictos:
+## 10. Cuándo actualizar MEMORY.md
 
-| Veredicto | Estado resultante |
-|---|---|
-| Aprobada | En revisión, a la espera del usuario |
-| Aprobada con observaciones menores | En revisión, con observaciones listadas |
-| Requiere correcciones | Borrador |
-| Bloqueada por decisiones pendientes | Bloqueada (ver `MEMORY.md`) |
+Solo cuando ocurra alguno de estos hechos: decisión técnica o arquitectónica nueva; cambio de tecnología o versión; cambio de restricción global; cambio de fase; hito completado; cambio de este workflow; bloqueo que afecta al proyecto entero; cambio del próximo paso principal. No se actualiza por tarea menor ni por sesión.
 
-Cada hallazgo indica: ubicación, texto original, problema (ambigüedad, contradicción, caso límite, exceso de alcance, criterio no verificable o conflicto con la constitución), propuesta y justificación. Se agrupan en cuatro bloques: ambigüedades, contradicciones, casos límite no cubiertos y conflictos con la constitución.
+## 11. Informe de cierre
 
-## 6. Pruebas y verificación
+Conciso. Para nivel A basta con el resumen en la conversación.
 
-Después de implementar una tarea o conjunto coherente de tareas:
-
-1. Ejecutar las pruebas automatizadas.
-2. Lanzar `tester`.
-3. Lanzar `code-reviewer`.
-4. Analizar resultados y corregir.
-5. Repetir la verificación cuando corresponda.
-
-No se marca una tarea como terminada si sus verificaciones obligatorias han fallado. Cada criterio de aceptación queda cubierto por una prueba o por una verificación manual documentada. Las pruebas de integridad de datos, migraciones, descargas, recuperación, procesos de Windows, privacidad y seguridad tienen prioridad.
-
-No se afirma que una prueba pasó si no se ejecutó.
-
-## 7. Cuándo actualizar MEMORY.md
-
-Solo cuando ocurra alguno de estos hechos:
-
-- Se toma o cambia una decisión arquitectónica o técnica.
-- Se aprueba o cambia una tecnología o versión de paquete.
-- Cambia una restricción global.
-- Cambia la fase del proyecto.
-- Se completa un hito.
-- Se establece o cambia un workflow.
-- Se identifica un bloqueo que afecta al proyecto completo.
-- Cambia el próximo paso principal.
-
-No actualizar por cada tarea menor ni por cada sesión.
-
-## 8. Informe de cierre
-
-Toda tarea termina con:
-
-- Qué se hizo.
+- Qué se hizo y en qué bloque o tarea.
 - Archivos creados y modificados.
-- Pruebas ejecutadas y resultado.
-- Pruebas no ejecutadas y motivo.
+- Pruebas ejecutadas y resultado; pruebas no ejecutadas y motivo.
 - Riesgos o limitaciones pendientes.
-- Estado final de la spec, el plan o la tarea.
+- Estado final de la spec, el plan, el bloque o la tarea.
 - Próximo paso.
 
-## 9. Operaciones Git
+## 12. Operaciones Git
 
-El agente no ejecuta operaciones que modifiquen el repositorio. Puede usar `status`, `diff`, `log` y `show`. Al cerrar una tarea presenta los cambios y el usuario decide cualquier operación Git.
+Ningún agente ejecuta operaciones que modifiquen el repositorio. Pueden usarse `status`, `diff`, `log` y `show`. Al cerrar una tarea se presentan los cambios y el usuario decide cualquier operación Git. Prohibiciones completas en `AGENTS.md` §3.2.
+
+## 13. Medición de productividad
+
+Registro sencillo, en la sección de tarea de la spec o en `tasks.md`, sin datos inventados:
+
+- Bloques verificados y funcionalidades verificadas.
+- Tiempo por bloque (fechas de inicio y fin).
+- Invocaciones de subagentes por bloque.
+- Tokens consumidos solo si el entorno los expone de forma fiable; si no, se indica «no medido».
+- Trabajo de documentación y coordinación (estimado en horas o en número de ediciones documentales).
+- Errores detectados en validación, por severidad.
+
+Métrica principal: **trabajo funcional verificado en relación con los recursos consumidos**.

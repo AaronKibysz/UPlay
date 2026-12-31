@@ -1,44 +1,48 @@
 # Plantilla de encargo a subagentes — GAME HUB
 
-Usar esta plantilla para cada delegación. Un encargo sin todos los campos no se lanza.
+Usar para cada delegación. Un encargo sin los campos obligatorios no se lanza. Debe ser autocontenido.
 
 ```
-Agente: [docs-researcher | task-researcher | spec-reviewer | planner | implementer | tester | code-reviewer | documenter]
+Agente: [researcher | implementer | quality-engineer | documentation]
 
-Objetivo: [una frase concreta]
+Objetivo: [una frase concreta y verificable]
 Nivel de trabajo: [A | B | C]
-Responsabilidad: [qué decide y qué no decide]
+Bloque/tarea: [ID de tasks.md o «ninguno»]
+Por qué: [motivo en una línea]
 
-Archivos que puede leer:
-- [ruta]
+Puede leer:
+- [ruta o sección concreta]
 
-Archivos que puede modificar:
-- [ruta] (o «ninguno» para agentes de solo lectura)
+Puede modificar:
+- [ruta] (o «ninguno»)
 
 Contexto necesario:
-- [referencias a spec, plan, tasks, context o informes concretos]
+- [extracto o referencia: sección de spec/plan, requisito, informe]
 
 Restricciones:
 - No modificar archivos protegidos (AGENTS.md, opencode.jsonc, .opencode/**, docs/constitution.md).
-- No modificar MEMORY.md ni decisiones aprobadas salvo que sea parte explícita del encargo.
+- No modificar MEMORY.md, tasks.md raíz, spec.md ni decisiones aprobadas.
 - No ejecutar operaciones Git que modifiquen el repositorio.
-- No incluir datos del usuario, credenciales ni datos del proyecto en búsquedas web o URLs.
+- No incluir datos del usuario, credenciales ni rutas personales en búsquedas o URLs.
 - [restricciones específicas]
 
-Dependencias conocidas:
-- [...]
+Dependencias: [tareas previas, o «ninguna»]
 
-Pruebas o verificaciones a ejecutar:
-- [comando o revisión concreta; «no aplica» si es documental]
+Verificación: [comando o revisión concreta; «no aplica» si es documental]
 
-Criterio de finalización:
-- [condición verificable]
+Criterio de finalización: [condición verificable]
 
-Formato de entrega (una sola vez):
-- Qué se investigó o revisó, con fuentes y fechas si aplica.
-- Qué se modificó, con rutas.
-- Decisiones tomadas dentro del encargo.
-- Pruebas ejecutadas y resultado.
-- Problemas, bloqueos y dependencias detectadas.
-- No proponer el siguiente paso general.
+Formato de entrega (un único informe):
+- Hecho: [qué se hizo o revisó]
+- Archivos: [rutas modificadas]
+- Pruebas: [comando y resultado, o «no ejecutadas» con motivo]
+- Hallazgos o bloqueos: [con severidad si aplica]
+- Fuentes: [solo para researcher: URL y fecha]
 ```
+
+## Formatos de informe por rol
+
+- **researcher:** pregunta; hallazgos; fuentes (URL, fecha); limitaciones; riesgos; recomendación; impacto en la implementación.
+- **implementer:** bloque implementado; archivos modificados; pruebas y resultado; bloqueos o dependencias.
+- **quality-engineer:** pruebas ejecutadas y resultado; hallazgos por severidad (crítico, importante, menor, mejora, observación) con archivo, ubicación y corrección propuesta; criterios sin cobertura.
+- **documentation:** documentos modificados; información actualizada; inconsistencias corregidas; contradicciones pendientes para el Orquestador.

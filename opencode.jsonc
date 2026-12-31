@@ -3,6 +3,7 @@
   "default_agent": "build",
   "skills": ["./skills"],
   "permissions": [
+    // Base: cualquier shell no listado pide confirmación.
     { "action": "shell", "resource": "*", "effect": "ask" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },
     { "action": "shell", "resource": "git diff *", "effect": "allow" },
@@ -11,15 +12,30 @@
     { "action": "shell", "resource": "dotnet build *", "effect": "allow" },
     { "action": "shell", "resource": "dotnet test *", "effect": "allow" },
     { "action": "shell", "resource": "dotnet format *", "effect": "allow" },
+    { "action": "shell", "resource": "dotnet restore *", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
     { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    // Nivel 3: archivos protegidos (AGENTS.md §3.1). Los subagentes los tienen denegados.
     { "action": "edit", "resource": "AGENTS.md", "effect": "ask" },
     { "action": "edit", "resource": "opencode.jsonc", "effect": "ask" },
     { "action": "edit", "resource": ".opencode/**", "effect": "ask" },
     { "action": "edit", "resource": "docs/constitution.md", "effect": "ask" },
-    { "action": "external_directory", "resource": "*", "effect": "ask" }
+    // Nivel 2: configuración técnica de compilación y dependencias (AGENTS.md §3.2).
+    { "action": "edit", "resource": "*.csproj", "effect": "ask" },
+    { "action": "edit", "resource": "*.sln", "effect": "ask" },
+    { "action": "edit", "resource": "*Directory.Packages.props", "effect": "ask" },
+    { "action": "edit", "resource": "*Directory.Build.props", "effect": "ask" },
+    { "action": "edit", "resource": "*global.json", "effect": "ask" },
+    { "action": "edit", "resource": "*nuget.config", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    // Subagentes que el agente principal puede lanzar sin confirmación (AGENTS.md §5).
+    { "action": "subagent", "resource": "researcher", "effect": "allow" },
+    { "action": "subagent", "resource": "implementer", "effect": "allow" },
+    { "action": "subagent", "resource": "quality-engineer", "effect": "allow" },
+    { "action": "subagent", "resource": "documentation", "effect": "allow" }
   ],
+  // Políticas: bloqueo duro, no pregunta. Operaciones Git que modifican el repositorio o sus remotos.
   "policies": [
     { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git pull *", "effect": "deny" },

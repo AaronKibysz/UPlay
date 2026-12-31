@@ -14,6 +14,12 @@ Memoria persistente del proyecto. Contiene solo información que debe sobrevivir
 - **Próximo paso principal:** continuar SPEC-002 desde T-011 (clasificador de apertura) según `docs/specs/002-base-de-datos/tasks.md`. T-022/C-06 de SPEC-001 sigue pendiente de verificación manual y de PQ-07, PQ-08 y PQ-09.
 - **Git local:** rama `main` con commits `7bd5ab9` (SPEC-001), `5349578` (.gitignore) y `ba815dc` (correcciones de auditoría); sin push. Cambios de SPEC-002 y de documentación pendientes de commit por el usuario (2026-12-31).
 
+## Sistema de agentes y workflow (2026-12-31)
+
+- Roles: orquestador (`build`), `researcher`, `implementer`, `quality-engineer` y `documentation`. Sustituyen a los nueve perfiles anteriores. Detalle en `docs/workflow.md` §1.
+- Niveles A, B y C y seis etapas en `docs/workflow.md`. Las aprobaciones de `AGENTS.md` §3 no cambian.
+- Permisos por niveles en `opencode.jsonc`: código y pruebas; configuración técnica con confirmación (`.csproj`, `.sln`, `Directory.*.props`); archivos protegidos con confirmación. `global.json` y `nuget.config` denegados a subagentes.
+
 ## Regla de delegación del usuario (2026-12-26)
 
 - Para decisiones de diseño, el agente elige la opción recomendada, la registra en la spec o el plan y avanza.

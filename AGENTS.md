@@ -89,11 +89,11 @@ Las instrucciones de autorización de otros proyectos (incluidos los repositorio
 
 ## 5. Subagentes
 
-Perfiles previstos: `docs-researcher`, `task-researcher`, `spec-reviewer`, `planner`, `implementer`, `tester`, `code-reviewer`, `documenter`. Ver `docs/agent-context/opencode-proposal.md` (propuesta; aún no aplicada).
+Roles: el agente principal (`build`) coordina, planifica y decide; subagentes `researcher` (investigación bajo demanda), `implementer` (código y pruebas de un bloque), `quality-engineer` (pruebas, revisión y auditoría según riesgo) y `documentation` (documentación al cerrar etapas). Procedimiento y niveles A, B y C en `docs/workflow.md`; configuración en `opencode.jsonc` y `.opencode/agents/`.
 
-- Usar subagentes solo para tareas independientes y con alcance concreto.
-- Cada encargo indica: objetivo, responsabilidad, archivos que puede leer y modificar, contexto necesario, restricciones, dependencias, pruebas y criterio de finalización. Plantilla en `docs/agent-context/subagent-brief.md`.
-- Límites: máximo tres subagentes de exploración en paralelo, un agente de investigación activo a la vez, un revisor por documento, y ningún par de implementadores modificando los mismos archivos.
+- Usar subagentes solo cuando haya una ventaja real: tareas independientes y con alcance concreto. No delegar cambios pequeños.
+- Cada encargo sigue `docs/agent-context/subagent-brief.md` y es autocontenido: objetivo, archivos, restricciones y criterio de finalización.
+- Límites: máximo tres subagentes de exploración en paralelo, un agente de investigación activo a la vez, un revisor por documento y ningún par de implementadores modificando los mismos archivos.
 - Un subagente informa una sola vez y no decide el siguiente paso general.
 - El agente principal revisa y verifica cada informe antes de integrarlo en `docs/`.
 - Un informe de subagente no aprueba una especificación, un plan ni una decisión.

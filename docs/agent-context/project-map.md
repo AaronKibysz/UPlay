@@ -13,7 +13,7 @@
 | `docs/constitution.md` | Principios innegociables | **Sí** |
 | `docs/workflow.md` | Proceso SDD, niveles, estados y aprobaciones | No |
 | `opencode.jsonc` | Configuración de OpenCode: permisos, políticas y agentes | **Sí** |
-| `.opencode/agents/*.md` | Perfiles de los 9 subagentes | **Sí** |
+| `.opencode/agents/*.md` | Perfiles de los 4 subagentes: `researcher`, `implementer`, `quality-engineer`, `documentation` | **Sí** |
 
 ## Producto y arquitectura
 
@@ -38,7 +38,8 @@
 |---|---|
 | `docs/agent-context/README.md` | Sistema de contexto progresivo |
 | `docs/agent-context/subagent-brief.md` | Plantilla de encargo a subagentes |
-| `docs/agent-context/opencode-proposal.md` | Propuesta de configuración de OpenCode y subagentes (base de la configuración aplicada en la sesión 4) |
+| `docs/agent-context/opencode-proposal.md` | Histórico: propuesta de la configuración anterior (9 perfiles). Sustituida por `opencode.jsonc` y `.opencode/agents/`. Pendiente de retirada |
+| `docs/agent-context/propuesta-agente-revision.md` | Histórico: propuesta del antiguo `auditor`, integrada en `quality-engineer`. Pendiente de retirada |
 | `docs/agent-context/research/` | Informes de investigación técnica |
 
 ## Skills

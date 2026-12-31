@@ -10,6 +10,8 @@
 
 > Documento preparado por `planner`. Plan aprobado por el usuario el 2026-12-31, incluidas P-005 (**EF Core 10.0.16**), Q-03 (opción A) y Q-04 (equipo de referencia disponible). Ninguna tarea queda bloqueada por P-006 (límite superior de biblioteca).
 >
+> **Nota de roles (2026-12-31):** los perfiles `planner`, `documenter`, `tester` y `code-reviewer` se han integrado en `researcher`, `implementer`, `quality-engineer` y `documentation` (`docs/workflow.md` §1). En las asignaciones de abajo, `documenter` → `documentation`, `tester` y `code-reviewer` → `quality-engineer`. Las notas de cierre que citan perfiles antiguos son históricas y no se modifican.
+>
 > **Estado (2026-12-31):** T-001 a T-010 completadas. T-011 siguiente. Cambios sin confirmar en el árbol de trabajo (pendientes de commit por el usuario). Las tareas T-002 a T-010 las ejecutó el agente principal porque el subagente `implementer` no tenía permisos de escritura en su sesión.
 >
 > **Provisional:** `src/UPlay.App/Hosting/AppServices.cs` contiene `PendingDatabaseBootstrapper` y `PendingDatabaseSession` (marcadores, `WritesAllowed=false`). T-031 debe sustituirlos por el bootstrapper real y eliminarlos.

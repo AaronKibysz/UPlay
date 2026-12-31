@@ -1,8 +1,6 @@
 # Configuración de OpenCode — GAME HUB
 
-**Estado: aplicada** por instrucción explícita del usuario (sesión 4, 2026-12-26). Archivos: `opencode.jsonc` y `.opencode/agents/*.md` (9 subagentes; `auditor` añadido después). Formato verificado en la documentación oficial de OpenCode V2 (agents, permissions, config). Los cambios de configuración se recargan al guardarse; no requirió reinicio según la documentación.
-
-Pendiente: validar la carga real de la configuración en OpenCode y el comportamiento de cada permiso. Hasta entonces, la configuración está verificada solo a nivel de formato.
+**Estado: histórico y sustituido** (2026-12-31). Documentaba la configuración de 9 perfiles aplicada el 2026-12-26. La configuración vigente es `opencode.jsonc` y `.opencode/agents/` (4 subagentes), descrita en `docs/workflow.md` §1 y en `AGENTS.md` §5. Este documento no se usa como fuente de decisiones; se retirará tras la validación de carga de OpenCode.
 
 ## 1. Agentes propuestos
 

@@ -1,77 +1,38 @@
 # Contexto para agentes — GAME HUB
 
-Define cómo un agente obtiene el contexto necesario para una tarea sin releer el repositorio completo. El proceso de desarrollo está en `docs/workflow.md`; las reglas operativas, en `AGENTS.md`.
+Cómo obtiene un agente el contexto necesario sin releer el repositorio. El proceso está en `docs/workflow.md`; las reglas, en `AGENTS.md`.
 
-## Principio
+## Carga incremental
 
-Contexto mínimo → contexto de tarea → contexto de área → contexto adicional bajo demanda.
-
-## Niveles
-
-### Nivel 0 — Base (siempre)
-- `AGENTS.md`
-- `MEMORY.md`
-
-### Nivel 1 — Mapa
-- `docs/agent-context/project-map.md`: índice de documentos y áreas. Sin contenido duplicado.
-
-### Nivel 2 — Tarea
-Según el nivel de trabajo (`docs/workflow.md`, sección 2):
-
-- **Nivel A:** brief de la tarea en la conversación y los archivos que identifique el agente.
-- **Nivel B:** `spec.md`, `plan.md` y `tasks.md` de la especificación.
-- **Nivel C:** lo anterior más `context.md` de la especificación.
-
-`context.md` apunta a las fuentes de verdad y no copia la spec.
-
-### Nivel 3 — Área
-Contextos por área en `docs/agent-context/areas/`. **No existen todavía.** Se crearán cuando un área tenga código o documentación suficiente para describirla con precisión. El código actual de SPEC-001 se enmarca en `docs/specs/001-fundacion-arquitectonica/context.md`.
-
-### Nivel 4 — Bajo demanda
-Arquitectura, constitución, ADR, otras specs, código de otros módulos, pruebas, configuración y contratos.
-
-Ampliar solo cuando:
-- La tarea depende de una decisión arquitectónica.
-- Hay dependencia entre módulos.
-- Puede cambiar comportamiento compartido.
-- Afecta a seguridad, persistencia, migraciones, descargas, procesos de Windows, privacidad o credenciales.
-- Hay una inconsistencia que impide decidir.
-
-Al ampliar, el informe indica qué se leyó y por qué.
-
-## Orden de trabajo
-
-1. Leer `AGENTS.md` y `MEMORY.md`.
-2. Identificar la tarea y su nivel.
-3. Consultar `project-map.md`.
-4. Leer los artefactos de la tarea.
-5. Localizar archivos con búsqueda antes de leer archivos completos.
-6. Leer solo lo pertinente.
-7. Presentar un resumen breve: alcance, estado, archivos previstos, riesgos y siguiente paso.
-8. Implementar, verificar y reportar (solo si la spec y el plan están aprobados).
-
-## Documentos de continuidad
-
-| Documento | Cuándo se usa | Dónde vive |
+| Nivel | Qué se carga | Cuándo |
 |---|---|---|
-| Brief de tarea | Nivel A | Conversación |
-| Brief de sesión | Cierre, interrupción o delegación | Conversación; si la spec tiene `context.md`, se refleja allí |
-| `context.md` | Nivel C o trabajo en varias sesiones | `docs/specs/NNN-slug/context.md` |
+| 0 — Base | `AGENTS.md`, `MEMORY.md`, `docs/agent-context/project-map.md` | Siempre, al inicio de sesión. |
+| 1 — Tarea | Estado y bloque de la tarea: `tasks.md` de la spec activa, o el brief de la conversación (nivel A) | Al recibir una tarea. |
+| 2 — Especificación | `spec.md`, `plan.md`; `context.md` solo en nivel C | Nivel B y C, o si la tarea depende de un requisito. |
+| 3 — Área | Código y archivos concretos que el bloque identifica con búsqueda | Al implementar. Se leen solo las secciones necesarias. |
+| 4 — Bajo demanda | Constitución, arquitectura, ADR, otras specs, informes de investigación | Solo si hay una dependencia real. Se indica qué se leyó y por qué. |
 
-No se crean archivos de sesión persistentes. El estado duradero vive en la spec, el plan, `tasks.md` y `context.md`.
+No se cargan todas las specs ni todo el código. Las specs de otras funcionalidades se consultan solo cuando una dependencia lo requiere (ver `docs/specs/README.md`).
 
-## Delegación
+## Contexto de un encargo
 
-Usar `docs/agent-context/subagent-brief.md` para cada encargo. Un subagente no recibe instrucciones genéricas como «revisa el proyecto».
+Un subagente recibe un encargo autocontenido con la plantilla de `subagent-brief.md`: objetivo, archivos que puede leer y modificar, restricciones, dependencias y criterio de finalización. No recibe el historial de la conversación ni documentos completos cuando basta un fragmento.
+
+## Informes
+
+Concisos (formatos en `subagent-brief.md`). Un informe no aprueba ni decide el siguiente paso general. El Orquestador verifica el informe antes de integrarlo en `docs/`.
 
 ## Investigación
 
-Los informes de investigación viven en `docs/agent-context/research/`, con nombre `AAAA-MM-DD-tema.md`. Cada afirmación incluye fuente, URL, fecha de consulta, conclusión, limitaciones y grado de certeza.
+Los informes viven en `docs/agent-context/research/AAAA-MM-DD-tema.md`. Cada afirmación incluye fuente oficial, URL, fecha de consulta, conclusión, limitaciones y grado de certeza. Antes de investigar, se busca un informe vigente; si existe, se reutiliza tras comprobar versiones y fecha. Solo se investiga ante una pregunta concreta.
 
-Investigar solo cuando el usuario lo haya autorizado (`docs/workflow.md`, sección 1 y decisión D-011).
+## Contextos por área
+
+No existen todavía. Se crean en `docs/agent-context/areas/` cuando un área tenga código suficiente para describirla con precisión. El contexto de SPEC-001 está en `docs/specs/001-fundacion-arquitectonica/context.md`.
 
 ## Reglas de mantenimiento
 
-- Cada dato vive en una sola fuente. Los demás documentos enlazan.
-- No crear áreas, mapas ni contextos para código que no existe.
+- Cada dato vive en una sola fuente; los demás documentos enlazan.
+- No crear mapas ni contextos para código que no existe.
 - Si un documento contradice `docs/workflow.md` o `AGENTS.md`, prevalecen estos y el documento se corrige.
+- No se crean archivos de sesión persistentes. El estado duradero vive en la spec, el plan, `tasks.md` y `context.md`.
